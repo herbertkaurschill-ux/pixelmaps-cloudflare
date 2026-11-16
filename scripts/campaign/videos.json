@@ -1970,5 +1970,35 @@
     "id": "country-zh",
     "kind": "concept",
     "title": "你的城市，永久留在世界地图上"
+  },
+  {
+    "id": "street-es",
+    "kind": "concept",
+    "title": "Tu calle, para siempre en el mapa"
+  },
+  {
+    "id": "street-it",
+    "kind": "concept",
+    "title": "La tua via, per sempre sulla mappa"
+  },
+  {
+    "id": "street-it-2",
+    "kind": "concept",
+    "title": "La tua città sulla mappa del mondo — per sempre"
+  },
+  {
+    "id": "street-ru",
+    "kind": "concept",
+    "title": "Твоя улица навсегда на карте мира"
+  },
+  {
+    "id": "street-zh",
+    "kind": "concept",
+    "title": "你的街道，永久留在世界地图上"
+  },
+  {
+    "id": "street-tr",
+    "kind": "concept",
+    "title": "Sokağın sonsuza kadar haritada"
   }
 ]
