@@ -46,31 +46,31 @@ T = {
     "de": dict(claim1="Ein Ort, der dir gehört.", claim2="Für immer.", chip="DEIN PIXEL · 1 €",
                cert="URKUNDE", cert_sub="Gründungspixel", title="Dein Pixel.",
                name="Dein Name. Dein Emoji.", price="1 € · einmalig · kein Abo",
-               map_caption="Lageplan"),
+               map_caption="Lageplan", cta="Sichere dir deinen · pixelmaps.org"),
     "en": dict(claim1="A place that's yours.", claim2="Forever.", chip="YOUR PIXEL · €1",
                cert="CERTIFICATE", cert_sub="First 1,000 pixels", title="Your pixel.",
                name="Your name. Your emoji.", price="€1 · one-time · no subscription",
-               map_caption="Location"),
+               map_caption="Location", cta="Claim yours · pixelmaps.org"),
     "tr": dict(claim1="Sana ait bir yer.", claim2="Sonsuza kadar.", chip="PİKSELİN · 1 €",
                cert="SERTİFİKA", cert_sub="İlk 1000 piksel", title="Pikselin.",
                name="İsmin. Emojin.", price="1 € · tek ödeme · abonelik yok",
-               map_caption="Konum"),
+               map_caption="Konum", cta="Senin olsun · pixelmaps.org"),
     "ru": dict(claim1="Место, которое твоё.", claim2="Навсегда.", chip="ТВОЙ ПИКСЕЛЬ · 1 €",
                cert="СЕРТИФИКАТ", cert_sub="Первые 1000 пикселей", title="Твой пиксель.",
                name="Твоё имя. Твой эмодзи.", price="1 € · один раз · без подписки",
-               map_caption="Расположение"),
+               map_caption="Расположение", cta="Забери свой · pixelmaps.org"),
     "it": dict(claim1="Un posto che è tuo.", claim2="Per sempre.", chip="IL TUO PIXEL · 1 €",
                cert="CERTIFICATO", cert_sub="Primi 1000 pixel", title="Il tuo pixel.",
                name="Il tuo nome. Il tuo emoji.", price="1 € · una volta · nessun abbonamento",
-               map_caption="Posizione"),
+               map_caption="Posizione", cta="Rendi tuo · pixelmaps.org"),
     "es": dict(claim1="Un lugar que es tuyo.", claim2="Para siempre.", chip="TU PÍXEL · 1 €",
                cert="CERTIFICADO", cert_sub="Primeros 1000 píxeles", title="Tu píxel.",
                name="Tu nombre. Tu emoji.", price="1 € · pago único · sin suscripción",
-               map_caption="Ubicación"),
+               map_caption="Ubicación", cta="Hazlo tuyo · pixelmaps.org"),
     "zh": dict(claim1="一个属于你的地方。", claim2="永久保留。", chip="你的像素 · 1 €",
                cert="证书", cert_sub="前 1000 个像素", title="你的像素。",
                name="你的名字。你的表情。", price="1 € · 一次付费 · 无订阅",
-               map_caption="位置"),
+               map_caption="位置", cta="拥有你的像素 · pixelmaps.org"),
 }
 
 
@@ -417,6 +417,12 @@ def build(city, lang, out, duration=9.0):
                 cy_card = int(1920 + 60 - (1920 + 60 - top) * u)
                 a = min(1.0, (tnow - 5.35) / 0.4)
                 lay.alpha_composite(faded(card, a), ((W - card.width) // 2, cy_card))
+            # CTA im Bild: Shorts-Beschreibungen werden kaum gelesen.
+            if tnow >= 6.05:
+                a_cta = min(1.0, (tnow - 6.05) / 0.35)
+                cta = chip(t["cta"], 32, "demi", (4, 14, 26, 235),
+                           (240, 255, 255, 255), outline=(86, 225, 236, 180))
+                lay.alpha_composite(faded(cta, a_cta), ((W - cta.width) // 2, 1844))
             # Attribution (Pflicht)
             f = C.font(20, "regular")
             d = ImageDraw.Draw(lay)

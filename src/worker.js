@@ -478,6 +478,12 @@ async function createCheckout(env, body, request) {
   if (emoji && !ALLOWED_EMOJI.has(emoji)) throw new Error("Invalid emoji");
   const consent = body.consent === true || body.consent === "true" || String(body.consent) === "1";
 
+  // Optionales Geschenk-PDF: fester Aufpreis von 9 EUR, landeswaehrung convertiert.
+  const gift = body.gift === true || body.gift === "true" || String(body.gift) === "1";
+  const cleanText = (v) => String(v || "").replace(/[\u0000-\u001f<>]/g, "").trim();
+  const giftTo = gift ? cleanText(body.gift_to).slice(0, 80) : "";
+  const giftNote = gift ? cleanText(body.gift_note).slice(0, 120) : "";
+
   if (!name || !email) throw new Error("Name and email are required");
   if (!consent) throw new Error("Consent to the privacy policy is required");
 
@@ -506,6 +512,12 @@ async function createCheckout(env, body, request) {
     }
   }
 
+  if (gift && (!giftTo || useCredit))
+    throw new Error("Gift certificate needs a recipient and cannot be combined with a free pixel");
+  const giftAmount = gift
+    ? Math.max(50, Math.round(9 * (price.fx || 1) * Math.pow(10, price.decimals)))
+    : 0;
+
   try {
     await env.DB.prepare(`
       INSERT INTO purchases
@@ -513,7 +525,7 @@ async function createCheckout(env, body, request) {
       VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?,?,?)
     `).bind(
       purchaseId,email,name,website,"pending",
-      price.currency,price.unit_amount,pixelId,ip,1,
+      price.currency,price.unit_amount + giftAmount,pixelId,ip,1,
       validRef || null, claimCode || null, useCredit ? 1 : 0
     ).run();
   } catch (e) {
@@ -532,13 +544,20 @@ async function createCheckout(env, body, request) {
   if (useCredit) couponId = await ensureCoupon(env, "pm-freepixel", 100);
   else if (validRef) couponId = await ensureCoupon(env, "pm-ref20", 20);
 
-  const bodyFor = (currency, amount) => formEncode({
+  const bodyFor = (currency, amount, giftMinor) => formEncode({
     mode:"payment",
     "line_items[0][price_data][currency]":currency,
     "line_items[0][price_data][product_data][name]":"PixelMaps – dein Pixel auf der Weltkarte",
     "line_items[0][price_data][product_data][description]":`Pixel ${pixelId} · ${locationText}`,
     "line_items[0][price_data][unit_amount]":String(amount),
     "line_items[0][quantity]":"1",
+    ...(giftMinor > 0 ? {
+      "line_items[1][price_data][currency]":currency,
+      "line_items[1][price_data][product_data][name]":"PixelMaps – Geschenk-Urkunde als PDF",
+      "line_items[1][price_data][product_data][description]":`Widmung fuer ${giftTo}`.slice(0, 200),
+      "line_items[1][price_data][unit_amount]":String(giftMinor),
+      "line_items[1][quantity]":"1"
+    } : {}),
     ...(couponId ? { "discounts[0][coupon]": couponId } : {}),
     success_url:success,
     cancel_url:cancel,
@@ -549,26 +568,30 @@ async function createCheckout(env, body, request) {
     "metadata[website]":website,
     "metadata[message]":message,
     "metadata[emoji]":emoji,
-    "metadata[place_name]":placeName
+    "metadata[place_name]":placeName,
+    "metadata[gift]":gift ? "1" : "0",
+    "metadata[gift_to]":giftTo,
+    "metadata[gift_note]":giftNote
   });
 
   let usedCurrency = price.currency;
   let usedAmount = price.unit_amount;
-  let r = await stripeFetch(env,"checkout/sessions",{method:"POST",body:bodyFor(usedCurrency, usedAmount)});
+  let r = await stripeFetch(env,"checkout/sessions",{method:"POST",body:bodyFor(usedCurrency, usedAmount, giftAmount)});
   let data = await r.json();
   if (!r.ok) {
     // Nicht jede Landeswaehrung ist im Stripe-Konto freigeschaltet (z. B. RUB).
     // Statt den Besucher mit einem Fehler zu verlieren, in EUR zum gleichen
     // PPP-Preis abrechnen und die Bestellung passend korrigieren.
     const eurAmount = Math.max(50, Math.round(price.base_cents));
+    const eurGift = gift ? 900 : 0;
     console.log("checkout currency fallback:", usedCurrency, data.error?.message || "");
-    const r2 = await stripeFetch(env,"checkout/sessions",{method:"POST",body:bodyFor("eur", eurAmount)});
+    const r2 = await stripeFetch(env,"checkout/sessions",{method:"POST",body:bodyFor("eur", eurAmount, eurGift)});
     const data2 = await r2.json();
     if (r2.ok) {
       usedCurrency = "eur"; usedAmount = eurAmount; r = r2; data = data2;
       try {
         await env.DB.prepare("UPDATE purchases SET currency=?, amount_minor=? WHERE id=?")
-          .bind("eur", eurAmount, purchaseId).run();
+          .bind("eur", eurAmount + eurGift, purchaseId).run();
       } catch (_) {}
     } else {
       data = data2;
@@ -579,7 +602,7 @@ async function createCheckout(env, body, request) {
   await env.DB.prepare("UPDATE purchases SET stripe_session_id=? WHERE id=?")
     .bind(data.id,purchaseId).run();
 
-  return {url:data.url, pixel_id:pixelId, place_name:placeName, currency:usedCurrency, unit_amount:usedAmount, token:purchaseId, used_credit:useCredit, discount:couponId || null};
+  return {url:data.url, pixel_id:pixelId, place_name:placeName, currency:usedCurrency, unit_amount:usedAmount, gift_amount:giftAmount, token:purchaseId, used_credit:useCredit, discount:couponId || null};
 }
 
 function bytesToBase64(bytes) {
@@ -591,7 +614,7 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-async function sendCertificateEmail(env, {to, displayName, pixelId, placeName, certificateNo, pdf, foundingNo }) {
+async function sendCertificateEmail(env, {to, displayName, pixelId, placeName, certificateNo, pdf, foundingNo, giftTo, giftNote }) {
   if (!env.RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
   const from = env.RESEND_FROM_EMAIL || "PixelMaps <zertifikat@pixelmaps.org>";
   const location = placeName || "your geographic pixel";
@@ -605,12 +628,20 @@ async function sendCertificateEmail(env, {to, displayName, pixelId, placeName, c
     body: JSON.stringify({
       from,
       to: [to],
-      subject: `PixelMaps World Record Certificate · Pixel ${pixelId}`,
+      subject: giftTo
+        ? `PixelMaps gift certificate for ${giftTo} · Pixel ${pixelId}`
+        : `PixelMaps World Record Certificate · Pixel ${pixelId}`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#17202a">
           <h1 style="margin-bottom:8px">PIXELMAPS</h1>
-          <h2>Your geographic pixel is registered</h2>
+          <h2>${giftTo ? "Your gift certificate is ready" : "Your geographic pixel is registered"}</h2>
           <p>Hello ${escapeHtml(displayName || "")},</p>
+          ${giftTo ? `
+          <p style="padding:12px 14px;background:#ecfdf5;border-left:4px solid #10b981">
+            <strong>Gift certificate for ${escapeHtml(giftTo)}</strong><br>
+            ${giftNote ? `“${escapeHtml(giftNote)}”<br>` : ""}
+            Forward the attached PDF to the recipient – it is your gift to give.
+          </p>` : ""}
           <p>Thank you for your purchase. Your PixelMaps geographic pixel has been successfully registered.</p>
           <p><strong>Pixel:</strong> ${pixelId}<br>
           <strong>Location:</strong> ${escapeHtml(location)}<br>
@@ -621,7 +652,7 @@ async function sendCertificateEmail(env, {to, displayName, pixelId, placeName, c
           <p>Best regards,<br>PixelMaps</p>
         </div>`,
       attachments: [{
-        filename: `pixelmaps-zertifikat-${pixelId}.pdf`,
+        filename: giftTo ? `pixelmaps-geschenk-${pixelId}.pdf` : `pixelmaps-zertifikat-${pixelId}.pdf`,
         content: bytesToBase64(pdf),
         content_type: "application/pdf"
       }]
@@ -682,6 +713,8 @@ async function completePaidSession(env, s) {
 
   const p = await env.DB.prepare("SELECT * FROM purchases WHERE id=?").bind(purchaseId).first();
   if (!p) return { purchased: false, reason: "no purchase row", pixel_id: pixelId };
+  const giftTo = String(s.metadata?.gift_to || "").trim().slice(0, 80);
+  const giftNote = String(s.metadata?.gift_note || "").trim().slice(0, 120);
 
   const gotAmount = Number(s.amount_total);
   const gotCurrency = String(s.currency || "").toLowerCase();
@@ -793,7 +826,9 @@ async function completePaidSession(env, s) {
     placeName,
     displayName: p.display_name || "",
     certificateNo: certNo,
-    foundingNo
+    foundingNo,
+    giftTo,
+    giftNote
   });
 
   // Mailversand ist best effort: ein Resend-Fehler darf den bezahlten Kauf
@@ -808,7 +843,9 @@ async function completePaidSession(env, s) {
         placeName,
         certificateNo: certNo,
         pdf,
-        foundingNo
+        foundingNo,
+        giftTo,
+        giftNote
       });
       emailed = true;
     } catch (e) {
@@ -818,7 +855,7 @@ async function completePaidSession(env, s) {
 
   return {
     purchased: true, finalized: !wasPaid, pixel_id: pixelId,
-    certificate_no: certNo, emailed,
+    certificate_no: certNo, emailed, gift_to: giftTo,
     referral_code: referral.code || "", credits: Number(referral.credits || 0)
   };
 }
@@ -1817,7 +1854,7 @@ function buildCityMeta(env, slug, display) {
 }
 
 
-async function createCertificatePdf({ pixelId, lat, lon, placeName, displayName, certificateNo, foundingNo }) {
+async function createCertificatePdf({ pixelId, lat, lon, placeName, displayName, certificateNo, foundingNo, giftTo, giftNote }) {
   const pdfDoc = await PDFDocument.create();
   const page = pdfDoc.addPage([842, 595]);
 
@@ -1847,6 +1884,7 @@ async function createCertificatePdf({ pixelId, lat, lon, placeName, displayName,
     .replace(/[^\x20-\x7E]/g, "");
 
   const owner = safe(displayName || "PIXELMAPS HOLDER");
+  const recipient = safe(giftTo || displayName || "PIXELMAPS HOLDER");
   const location = safe(placeName || `Grid ${lat.toFixed(5)} deg, ${lon.toFixed(5)} deg`);
   const dateText = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
@@ -1903,8 +1941,8 @@ async function createCertificatePdf({ pixelId, lat, lon, placeName, displayName,
   page.drawText("PIXELMAPS", {
     x: 46, y: 520, size: 30, font: bold, color: white
   });
-  page.drawText(foundingNo ? "FOUNDING PIXEL CERTIFICATE" : "PIXEL OWNERSHIP CERTIFICATE", {
-    x: 47, y: 486, size: 18, font: monoBold, color: green
+  page.drawText(giftTo ? "GIFT CERTIFICATE" : (foundingNo ? "FOUNDING PIXEL CERTIFICATE" : "PIXEL OWNERSHIP CERTIFICATE"), {
+    x: 47, y: 486, size: giftTo ? 16 : 18, font: monoBold, color: green
   });
   page.drawText("ONE PIXEL. ONE PLACE. YOUR WORLD.", {
     x: 48, y: 463, size: 8.5, font: mono, color: muted
@@ -1929,16 +1967,21 @@ async function createCertificatePdf({ pixelId, lat, lon, placeName, displayName,
     x: 56, y: 428, size: 8.5, font: monoBold, color: cyan
   });
 
-  // Main owner block.
-  page.drawText("THIS PIXEL BELONGS TO", {
+  // Main owner block (beim Geschenk steht der Beschenkte im Grosstext).
+  page.drawText(giftTo ? "GIFT CERTIFICATE FOR" : "THIS PIXEL BELONGS TO", {
     x: 48, y: 381, size: 8, font: monoBold, color: muted
   });
-  page.drawText(owner.toUpperCase().slice(0, 34), {
+  page.drawText((giftTo ? recipient : owner).toUpperCase().slice(0, 34), {
     x: 48, y: 348, size: 27, font: bold, color: white
   });
   page.drawText(location.toUpperCase().slice(0, 44), {
     x: 48, y: 322, size: 11, font: monoBold, color: green
   });
+  if (giftTo) {
+    page.drawText(`FROM ${owner.toUpperCase().slice(0, 40)}`, {
+      x: 48, y: 300, size: 9, font: monoBold, color: muted
+    });
+  }
 
   // Data cards.
   const card = (x, y, w, label, value, valueColor = white) => {
@@ -1969,6 +2012,11 @@ async function createCertificatePdf({ pixelId, lat, lon, placeName, displayName,
   page.drawText("PixelMaps is pursuing recognition of this project as a world record.", {
     x: 48, y: 101, size: 8.5, font, color: muted
   });
+  if (giftNote) {
+    page.drawText("GIFT NOTE: " + safe(giftNote).slice(0, 85), {
+      x: 48, y: 82, size: 8.5, font, color: green
+    });
+  }
 
   // Globe / Earth panel.
   const cx = 665;

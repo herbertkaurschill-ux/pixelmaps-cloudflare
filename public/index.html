@@ -436,6 +436,22 @@
           <div id="emoji-picker" class="flex flex-wrap gap-1.5"></div>
         </div>
 
+        <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-2">
+          <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="gift-checkbox" class="mt-0.5 accent-emerald-500 w-4 h-4 flex-none">
+            <span><span data-i18n="giftTitle">Geschenk-Urkunde als PDF (+9 €)</span>
+              <span class="block text-[10px] text-slate-500" data-i18n="giftHint">Widmung für eine andere Person – die PDF kommt per E-Mail.</span></span>
+          </label>
+          <div id="gift-fields" class="hidden space-y-2 pl-6">
+            <input type="text" id="gift-to" maxlength="80"
+              placeholder="Für wen?"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:border-emerald-500 outline-none">
+            <input type="text" id="gift-note" maxlength="120"
+              placeholder="Kurze Nachricht (optional)"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:border-emerald-500 outline-none">
+          </div>
+        </div>
+
         <label class="flex items-start gap-2 text-[11px] leading-snug text-slate-400 cursor-pointer">
           <input type="checkbox" id="consent" required class="mt-0.5 accent-emerald-500 w-4 h-4 flex-none">
           <span data-i18n="consentLabel">I agree that my display name, website and message may be publicly shown on the map, and that my data is processed according to the <a href="/en/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">privacy policy</a>. I accept the <a href="/en/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">terms</a> and I am at least 16 years old.</span>
@@ -477,6 +493,8 @@
           <button id="sold-copy-btn" onclick="shareNative()" class="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold py-2 rounded-xl text-[11px] md:text-xs min-h-[40px]" data-i18n="copyLink">🔗 Link</button>
         </div>
         <div id="share-copied" class="hidden text-center text-emerald-400 text-xs mt-2">🔗 Link kopiert!</div>
+        <button id="sold-share-img-btn" onclick="downloadShareImage()" class="hidden mt-2 w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 rounded-xl text-[11px] md:text-xs min-h-[40px]" data-i18n="shareImage">📷 Share-Bild laden</button>
+        <div id="share-img-status" class="hidden text-center text-emerald-400 text-xs mt-2"></div>
       </div>
       <div id="ref-box" class="hidden mt-3 md:mt-4 p-2.5 md:p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
         <div class="text-[11px] md:text-xs text-emerald-300 font-semibold" data-i18n="refTitle">Freund einladen – Pixel gratis</div>
@@ -954,6 +972,175 @@
       const url = currentSharePixelId != null ? pixelShareUrl(currentSharePixelId) : location.origin;
       return { text: s.text.replace('{n}', currentSharePixelId != null ? currentSharePixelId : ''), url };
     }
+
+    // Share-Bild: komplett lokal gezeichnet, kein externer Dienst, keine API.
+    const SHARE_IMG = {
+      de: { head: 'EIN ORT,\nDER DIR GEHÖRT.', sub: 'Dein Pixel. Für immer.',
+            founding: 'GRÜNDUNGSPIXEL NR. {n} / {limit}', coords: 'KOORDINATEN', place: 'ORT' },
+      en: { head: 'A PLACE\nTHAT\'S YOURS.', sub: 'Your pixel. Forever.',
+            founding: 'FOUNDING PIXEL NO. {n} / {limit}', coords: 'COORDINATES', place: 'PLACE' },
+      es: { head: 'UN LUGAR\nQUE ES TUYO.', sub: 'Tu píxel. Para siempre.',
+            founding: 'PÍXEL FUNDADOR N.º {n} / {limit}', coords: 'COORDENADAS', place: 'LUGAR' },
+      it: { head: 'UN POSTO\nCHE È TUO.', sub: 'Il tuo pixel. Per sempre.',
+            founding: 'PIXEL FONDATORE N. {n} / {limit}', coords: 'COORDINATE', place: 'LUOGO' },
+      fr: { head: 'UN LIEU\nQUI EST À TOI.', sub: 'Ton pixel. Pour toujours.',
+            founding: 'PIXEL FONDATEUR N° {n} / {limit}', coords: 'COORDONNÉES', place: 'LIEU' },
+      tr: { head: 'SANA AİT\nBİR YER.', sub: 'Pikselin. Sonsuza dek.',
+            founding: 'KURUCU PİKSEL NO. {n} / {limit}', coords: 'KOORDİNATLAR', place: 'YER' },
+      ru: { head: 'МЕСТО,\nКОТОРОЕ ТВОЁ.', sub: 'Твой пиксель. Навсегда.',
+            founding: 'ПИКСЕЛЬ-ОСНОВАТЕЛЬ № {n} / {limit}', coords: 'КООРДИНАТЫ', place: 'МЕСТО' },
+      zh: { head: '一个属于\n你的地方。', sub: '你的像素。永久保留。',
+            founding: '创始像素第 {n} / {limit} 号', coords: '坐标', place: '位置' }
+    };
+    let currentShareInfo = null;
+
+    function fitText(ctx, text, size, weight, maxWidth) {
+      let s = size;
+      ctx.font = `${weight} ${s}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+      while (s > 24 && ctx.measureText(text).width > maxWidth) {
+        s -= 2;
+        ctx.font = `${weight} ${s}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+      }
+      return s;
+    }
+
+    function buildShareCanvas() {
+      const info = currentShareInfo || {};
+      const px = info.pixel || {};
+      const geo = info.geo || {};
+      const lang = window.PM_LANG || 'en';
+      const s = SHARE_IMG[lang] || SHARE_IMG.en;
+      const id = currentSharePixelId != null ? currentSharePixelId : (px.pixel_id || 0);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080; canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#050b16'); grad.addColorStop(0.55, '#071a24'); grad.addColorStop(1, '#03121a');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(86,225,236,0.10)'; ctx.lineWidth = 1;
+      for (let x = 40; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 40; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(86,225,236,0.45)'; ctx.lineWidth = 2;
+      ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.strokeStyle = 'rgba(52,211,153,0.22)';
+      ctx.strokeRect(40, 40, W - 80, H - 80);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#56e1ec';
+      ctx.font = 'bold 30px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText('P I X E L M A P S', W / 2, 110);
+      ctx.fillStyle = 'rgba(200,240,245,0.55)';
+      ctx.font = '18px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText('ONE WORLD · ONE BILLION PIXELS', W / 2, 146);
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(86,225,236,0.55)'; ctx.shadowBlur = 60;
+      ctx.fillStyle = '#56e1ec';
+      ctx.beginPath(); ctx.arc(W / 2, 345, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#04121c';
+      ctx.beginPath(); ctx.arc(W / 2, 345, 143, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '170px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      ctx.fillText(px.emoji || '🌍', W / 2, 405);
+
+      ctx.fillStyle = '#f4fbff';
+      const headSize = fitText(ctx, s.head.replace('\n', ' '), 66, 'bold', W - 150);
+      const lines = s.head.split('\n');
+      ctx.font = `bold ${headSize}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+      lines.forEach((line, i) => ctx.fillText(line, W / 2, 590 + i * (headSize + 12)));
+      const headBottom = 590 + (lines.length - 1) * (headSize + 12);
+      ctx.fillStyle = 'rgba(214,240,246,0.75)';
+      ctx.font = '28px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText(s.sub, W / 2, headBottom + 54);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 54px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText('#' + id, W / 2, headBottom + 148);
+
+      const foundingNo = Number(info.founding_no || 0);
+      if (foundingNo > 0) {
+        ctx.fillStyle = 'rgba(52,211,153,0.14)';
+        const label = s.founding.replace('{n}', foundingNo).replace('{limit}', info.founding_limit || 1000);
+        const lw = Math.min(W - 160, ctx.measureText(label).width + 60);
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(W / 2 - lw / 2, headBottom + 180, lw, 52, 26)
+                      : ctx.rect(W / 2 - lw / 2, headBottom + 180, lw, 52);
+        ctx.fill();
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = 'bold 22px -apple-system, "Helvetica Neue", Arial, sans-serif';
+        ctx.fillText(label, W / 2, headBottom + 214);
+      }
+
+      const lat = Number(geo.lat), lon = Number(geo.lon);
+      const coordText = Number.isFinite(lat) && Number.isFinite(lon)
+        ? Math.abs(lat).toFixed(5) + '° ' + (lat >= 0 ? 'N' : 'S') + '  ·  ' +
+          Math.abs(lon).toFixed(5) + '° ' + (lon >= 0 ? 'E' : 'W')
+        : '—';
+      const detailsY = Math.min(1140, headBottom + 300);
+      ctx.fillStyle = 'rgba(180,215,225,0.55)';
+      ctx.font = 'bold 16px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText(s.place, W / 2, detailsY);
+      ctx.fillStyle = '#e6f6fa';
+      fitText(ctx, String(info.place_name || 'Weltkarte').toUpperCase(), 30, 'bold', W - 160);
+      ctx.fillText(String(info.place_name || 'Weltkarte').toUpperCase(), W / 2, detailsY + 40, W - 160);
+      ctx.fillStyle = 'rgba(180,215,225,0.55)';
+      ctx.font = 'bold 16px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText(s.coords, W / 2, detailsY + 92);
+      ctx.fillStyle = '#56e1ec';
+      ctx.font = 'bold 26px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText(coordText, W / 2, detailsY + 130);
+      if (px.display_name) {
+        ctx.fillStyle = 'rgba(230,246,250,0.85)';
+        ctx.font = '24px -apple-system, "Helvetica Neue", Arial, sans-serif';
+        ctx.fillText(String(px.display_name).slice(0, 60), W / 2, detailsY + 174, W - 160);
+      }
+
+      ctx.fillStyle = '#34d399';
+      fitText(ctx, 'pixelmaps.org/p/' + id, 38, 'bold', W - 160);
+      ctx.fillText('pixelmaps.org/p/' + id, W / 2, 1252, W - 160);
+      ctx.fillStyle = 'rgba(180,215,225,0.40)';
+      ctx.font = '14px -apple-system, "Helvetica Neue", Arial, sans-serif';
+      ctx.fillText('Ort basiert auf OpenStreetMap · © OpenStreetMap contributors', W / 2, 1294);
+      return canvas;
+    }
+
+    async function downloadShareImage() {
+      const btn = document.getElementById('sold-share-img-btn');
+      const status = document.getElementById('share-img-status');
+      if (!currentShareInfo) return;
+      try {
+        const canvas = buildShareCanvas();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('Canvas konnte nicht gespeichert werden');
+        const id = currentSharePixelId || 0;
+        const filename = 'pixelmaps-share-' + id + '.png';
+        if (typeof File !== 'undefined' && navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: 'image/png' })] })) {
+          try {
+            await navigator.share({
+              files: [new File([blob], filename, { type: 'image/png' })],
+              title: 'PixelMaps #' + id,
+              text: currentShareCopy().text
+            });
+            return;
+          } catch (_) { /* Nutzer hat geteilt abgebrochen -> Download */ }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        if (status) {
+          const t = T[window.PM_LANG] || T.en;
+          status.textContent = t.shareImageDone || '✓ Image saved';
+          status.classList.remove('hidden');
+        }
+      } catch (e) {
+        if (status) { status.textContent = e.message || 'Error'; status.classList.remove('hidden'); }
+      }
+    }
+
     function shareToX() {
       if (currentSharePixelId === null) return;
       const c = currentShareCopy();
@@ -997,10 +1184,20 @@
       if (idEl) idEl.textContent = 'Pixel #' + pixelId;
       setFoundingBadge(0);
       // Gruendungsnummer nach dem Kauf nachladen (wird serverseitig berechnet).
+      const shareBtn = document.getElementById('sold-share-img-btn');
+      if (shareBtn) {
+        shareBtn.textContent = T2.shareImage || (T.en.shareImage || '📷 Get share image');
+        shareBtn.classList.remove('hidden');
+      }
+      const imgStatus = document.getElementById('share-img-status');
+      if (imgStatus) imgStatus.classList.add('hidden');
       fetch('/api/pixel?id=' + encodeURIComponent(pixelId), { cache: 'no-store' })
         .then(r => r.ok ? r.json() : null)
-        .then(d => { if (d && d.founding_no) setFoundingBadge(d.founding_no, d.founding_limit); })
-        .catch(() => {});
+        .then(d => {
+          if (d && d.founding_no) setFoundingBadge(d.founding_no, d.founding_limit);
+          currentShareInfo = Object.assign({ pixel_id: pixelId }, d || {});
+        })
+        .catch(() => { currentShareInfo = { pixel_id: pixelId }; });
       const ownerEl = document.getElementById('sold-owner');
       if (ownerEl) ownerEl.textContent = '';
       const msgEl = document.getElementById('sold-message');
@@ -1288,8 +1485,19 @@
         place_label: selectedPlaceLabel || undefined,
         ref: (function () { try { return localStorage.getItem('pixelmaps_ref') || undefined; } catch (_) { return undefined; } })(),
         use_credit: !!window.PM_USE_CREDIT,
-        claim_code: window.PM_OWN_REF || undefined
+        claim_code: window.PM_OWN_REF || undefined,
+        gift: !!(giftCheckbox && giftCheckbox.checked),
+        gift_to: (document.getElementById('gift-to')?.value || '').trim(),
+        gift_note: (document.getElementById('gift-note')?.value || '').trim().slice(0, 120)
       };
+
+      if (payload.gift && !payload.gift_to) {
+        errorEl.textContent = (window.PM_LANG === 'de' ? 'Bitte gib ein, für wen die Geschenk-Urkunde ist.' : 'Please enter who the gift certificate is for.');
+        errorEl.classList.remove('hidden');
+        btn.disabled = false;
+        renderPrice();
+        return;
+      }
 
       try {
         const res = await fetch('/api/checkout', {
@@ -1322,6 +1530,17 @@
         messageCount.textContent = messageInput.value.length + '/30';
       });
     }
+
+    const giftCheckbox = document.getElementById('gift-checkbox');
+    const giftFields = document.getElementById('gift-fields');
+    function syncGiftFields() {
+      if (!giftCheckbox || !giftFields) return;
+      const disabled = !!window.PM_USE_CREDIT;
+      giftCheckbox.disabled = disabled;
+      if (disabled) giftCheckbox.checked = false;
+      giftFields.classList.toggle('hidden', !giftCheckbox.checked);
+    }
+    if (giftCheckbox) giftCheckbox.addEventListener('change', syncGiftFields);
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
@@ -1375,8 +1594,9 @@
         messageLabel:'Message auf deinem Pixel (optional)',
         messageHelp:'Wird beim Pixel angezeigt.', emojiLabel:'Pixel-Emoji (optional)', recentSold:'wurde gesichert', milestoneLabel:'Nächster Meilenstein', priceTagLocal:'Gründungspixel für die ersten 1.000 · nur {price}', foundingLabel:'Gründungspixel', foundingNote:'Die ersten 1.000 echten Käufe erhalten eine feste Nummer auf ihrer Urkunde.', foundingBadge:'Gründungspixel Nr. {n} / {limit}', remainingLabel:'noch frei',
         stripeButton:'Weiter zu Stripe · 1,00 €',
+        giftTitle:'Geschenk-Urkunde als PDF (+9 €)', giftHint:'Widmung für eine andere Person – die PDF kommt per E-Mail.', giftTo:'Für wen?', giftNote:'Kurze Nachricht (optional)',
         soldTitle:'Pixel bereits gesichert',
-        viewCert:'Urkunde ansehen', shareLabel:'Teile deinen Pixel:', copyLink:'🔗 Link',
+        viewCert:'Urkunde ansehen', shareLabel:'Teile deinen Pixel:', copyLink:'🔗 Link', shareImage:'📷 Share-Bild laden', shareImageDone:'✓ Bild gespeichert',
         thanksTitle:'Danke für deinen Pixel! 🌍', soldSuccess:'Dein Pixel ist jetzt Teil der Weltkarte.',
         ytCta:'Mehr auf YouTube',
         refTitle:'Freund einladen – Pixel gratis', refDesc:'Für jeden Kauf über deinen Link bekommst du einen Pixel gratis.', refCopy:'Kopieren',
@@ -1418,8 +1638,9 @@
         messageLabel:'Message on your pixel (optional)',
         messageHelp:'Shown with your pixel.', emojiLabel:'Pixel emoji (optional)', recentSold:'was secured', milestoneLabel:'Next milestone', priceTagLocal:'Founding pixel for the first 1,000 · just {price}', foundingLabel:'Founding pixel', foundingNote:'The first 1,000 real purchases get a permanent number on their certificate.', foundingBadge:'Founding pixel no. {n} / {limit}', remainingLabel:'remaining',
         stripeButton:'Continue to Stripe · €1.00',
+        giftTitle:'Gift certificate as PDF (+€9)', giftHint:'A dedication for someone else – the PDF arrives by email.', giftTo:'For whom?', giftNote:'Short note (optional)',
         soldTitle:'Pixel already secured',
-        viewCert:'View certificate', shareLabel:'Share your pixel:', copyLink:'🔗 Link',
+        viewCert:'View certificate', shareLabel:'Share your pixel:', copyLink:'🔗 Link', shareImage:'📷 Get share image', shareImageDone:'✓ Image saved',
         thanksTitle:'Thanks for your pixel! 🌍', soldSuccess:'Your pixel is now part of the world map.',
         ytCta:'More on YouTube',
         refTitle:'Invite a friend – free pixel', refDesc:'You get a free pixel for every purchase through your link.', refCopy:'Copy',
@@ -1902,6 +2123,22 @@ function applyLanguage(lang) {
       const t = T[lang] || T.en;
       const free = !!window.PM_USE_CREDIT;
       const freeLabel = free ? (lang === 'de' ? 'GRATIS-PIXEL SICHERN' : 'CLAIM FREE PIXEL') : null;
+      syncGiftFields();
+      const giftToInput = document.getElementById('gift-to');
+      const giftNoteInput = document.getElementById('gift-note');
+      if (giftToInput) giftToInput.placeholder = t.giftTo || T.en.giftTo || 'For whom?';
+      if (giftNoteInput) giftNoteInput.placeholder = t.giftNote || T.en.giftNote || 'Short note (optional)';
+      const giftLabel = document.getElementById('gift-checkbox')?.querySelector('[data-i18n="giftTitle"]');
+      if (giftLabel && p && Number(p.fx) > 0) {
+        try {
+          const giftMinor = Math.round(9 * Number(p.fx) * Math.pow(10, Number(p.decimals || 2)));
+          const giftDisplay = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
+            style: 'currency', currency: p.currency || 'EUR'
+          }).format(giftMinor / Math.pow(10, Number(p.decimals || 2)));
+          giftLabel.textContent = (t.giftTitle || T.en.giftTitle || 'Gift certificate (+{price})')
+            .replace('9 €', giftDisplay).replace('€9', giftDisplay).replace('{price}', giftDisplay);
+        } catch (_) {}
+      }
       if (p && p.display) {
         const btn = document.getElementById('submit-btn');
         const span = btn && btn.querySelector('span[data-i18n="stripeButton"]');
