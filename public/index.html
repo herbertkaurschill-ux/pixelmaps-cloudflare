@@ -147,7 +147,7 @@
     #panel-toggle {
       position:absolute; top:8px; right:8px; z-index:10; pointer-events:auto;
       display:flex; align-items:center; justify-content:center;
-      width:30px; height:30px; border-radius:9999px;
+      width:34px; height:34px; border-radius:9999px;
       background:rgba(2,6,23,.85); border:1px solid #1f2937; color:#94a3b8;
     }
     #panel-toggle:hover { color:#fff; border-color:rgba(52,211,153,.5); }
@@ -237,13 +237,13 @@
     <div id="return-banner" class="hidden"></div>
 
     <!-- RESPONSIVE FLOATING PANEL -->
-    <aside id="side-panel" class="absolute left-2.5 top-2.5 w-60 max-w-[58vw] md:left-6 md:top-6 md:bottom-16 md:w-80 md:max-w-sm bg-slate-900/85 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-3 md:p-6 flex flex-col justify-between shadow-2xl z-20 pointer-events-none transition-all">
-      <div class="flex items-center justify-between gap-3">
+    <aside id="side-panel" class="minimized absolute left-2.5 top-2.5 w-60 max-w-[58vw] md:left-6 md:top-6 md:bottom-16 md:w-80 md:max-w-sm bg-slate-900/85 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-3 md:p-6 flex flex-col justify-between shadow-2xl z-20 pointer-events-none transition-all">
+      <div class="md:hidden flex items-center justify-between gap-3 pointer-events-auto cursor-pointer" id="panel-header" title="Beschreibung auf-/zuklappen">
         <span data-i18n="badge" id="panel-mini-title" class="md:hidden text-[13px] font-extrabold text-slate-100 truncate leading-snug min-w-0">
           One World · One Billion Pixels
         </span>
-        <button id="panel-toggle" type="button" class="md:hidden shrink-0" aria-label="Panel ein-/ausblenden">
-          <i data-lucide="chevron-up" id="panel-toggle-icon" class="w-4 h-4"></i>
+        <button id="panel-toggle" type="button" class="md:hidden shrink-0" aria-label="Beschreibung auf-/zuklappen">
+          <i data-lucide="chevron-down" id="panel-toggle-icon" class="w-4 h-4"></i>
         </button>
       </div>
 
@@ -2310,13 +2310,12 @@ function applyLanguage(lang) {
     });
 
     const sidePanel = document.getElementById('side-panel');
-    const panelToggle = document.getElementById('panel-toggle');
+    const panelHeader = document.getElementById('panel-header');
     const panelIcon = document.getElementById('panel-toggle-icon');
-    if (sidePanel && panelToggle) {
-      // Panel bleibt auf Mobile standardmaessig GEOEFFNET, damit Angebot,
-      // Schritte und CTA sofort sichtbar sind (Conversion). Wer Platz will,
-      // klappt es ueber den Pfeil ein.
-      panelToggle.addEventListener('click', () => {
+    if (sidePanel && panelHeader) {
+      // Auf Mobile steht zuerst die Karte; die Beschreibung ist eingeklappt
+      // und laesst sich ueber die ganze Kopfleiste aufklappen.
+      panelHeader.addEventListener('click', () => {
         const minimized = sidePanel.classList.toggle('minimized');
         if (panelIcon) {
           panelIcon.setAttribute('data-lucide', minimized ? 'chevron-down' : 'chevron-up');
