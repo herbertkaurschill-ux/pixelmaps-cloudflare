@@ -1665,7 +1665,8 @@
     "caption": "pixelmaps.org · ein Emoji, das bleibt",
     "variant": "neon",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-en",
@@ -1696,7 +1697,8 @@
     "caption": "pixelmaps.org · one emoji, yours forever",
     "variant": "pop",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-es",
@@ -1727,7 +1729,8 @@
     "caption": "pixelmaps.org · un emoji para siempre",
     "variant": "classic",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-fr",
@@ -1758,7 +1761,8 @@
     "caption": "pixelmaps.org · un emoji pour toujours",
     "variant": "paper",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-it",
@@ -1789,7 +1793,8 @@
     "caption": "pixelmaps.org · un emoji per sempre",
     "variant": "neon",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-pt",
@@ -1820,7 +1825,8 @@
     "caption": "pixelmaps.org · um emoji para sempre",
     "variant": "pop",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-tr",
@@ -1851,7 +1857,8 @@
     "caption": "pixelmaps.org · sonsuza dek senin",
     "variant": "classic",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-ru",
@@ -1882,7 +1889,8 @@
     "caption": "pixelmaps.org · навсегда твой",
     "variant": "paper",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-hi",
@@ -1913,7 +1921,8 @@
     "caption": "pixelmaps.org · हमेशा तुम्हारा",
     "variant": "neon",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "emoji-zh",
@@ -1944,7 +1953,8 @@
     "caption": "pixelmaps.org · 永久属于你",
     "variant": "pop",
     "duration": 6,
-    "focus": "51.066,6.6285,3.2"
+    "focus": "51.066,6.6285,3.2",
+    "music": "techno"
   },
   {
     "id": "country-ru",

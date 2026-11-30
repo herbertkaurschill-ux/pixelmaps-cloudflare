@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import clipmap as C
+import audio_techno as A
 
 W, H, FPS = C.W, C.H, C.FPS
 BG = (5, 9, 17)
@@ -178,17 +179,21 @@ def chip(text, size, style, fill, fg, pad=(30, 14), outline=None):
     return im
 
 
-def pixel_marker(s, pulse=0.0):
-    """Leuchtender Pixel mit Ringen."""
-    size = int(s * 4.2)
+def pixel_marker(s, pulse=0.0, glyph=None):
+    """Leuchtender Pixel mit Ringen und echtem Emoji im Kern."""
+    size = int(s * 5.2)
     im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     cx = cy = size / 2
     for k, a in ((2.0, 0.07), (1.55, 0.12), (1.15, 0.2)):
         r = s * k * (1.0 + 0.12 * pulse)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=CYAN + (int(a * 255),))
-    d.rounded_rectangle([cx - s, cy - s, cx + s, cy + s], radius=max(2, s * 0.16),
-                        fill=CYAN + (255,), outline=(230, 255, 255, 255), width=3)
+    hs = s * 1.35
+    d.rounded_rectangle([cx - hs, cy - hs, cx + hs, cy + hs], radius=max(3, hs * 0.22),
+                        fill=CYAN + (235,), outline=(230, 255, 255, 255), width=3)
+    if glyph:
+        # 🍀 ist ein echtes, verfuegbares Emoji – kein erfundener Pixelinhalt.
+        C.paste_emoji(im, glyph, cx, cy, int(s * 1.55))
     return im
 
 
@@ -273,14 +278,25 @@ def certificate(lang, thumb, city):
     cap = f"{t['map_caption']} · {CITY_LABEL.get(city, city).title()}"
     f_cap = serif_for(cap, 22, "italic")
     d.text(((CARD_W - d.textlength(cap, font=f_cap)) / 2, 504), cap, font=f_cap, fill=INK_SOFT + (255,))
-    # Widmung
+    # Widmung + sichtbare Emoji-Auswahl (verfuegbare Emojis, keine Fake-Pixel)
     f_t = serif_for(t["title"], 50, "bold")
-    d.text(((CARD_W - d.textlength(t["title"], font=f_t)) / 2, 552), t["title"], font=f_t, fill=INK + (255,))
+    d.text(((CARD_W - d.textlength(t["title"], font=f_t)) / 2, 540), t["title"], font=f_t, fill=INK + (255,))
     f_n = serif_for(t["name"], 30)
-    d.text(((CARD_W - d.textlength(t["name"], font=f_n)) / 2, 624), t["name"], font=f_n, fill=INK_SOFT + (255,))
-    d.line([150, 694, CARD_W - 150, 694], fill=GOLD + (90,), width=1)
+    d.text(((CARD_W - d.textlength(t["name"], font=f_n)) / 2, 606), t["name"], font=f_n, fill=INK_SOFT + (255,))
+    emojis = ["🍀", "🚀", "🦊", "🌍", "🌊"]
+    ew, eh, gap = 78, 78, 22
+    total_w = len(emojis) * ew + (len(emojis) - 1) * gap
+    ex = (CARD_W - total_w) // 2
+    for glyph in emojis:
+        d.rounded_rectangle([ex, 650, ex + ew, 650 + eh], radius=18,
+                            fill=(231, 235, 231, 255), outline=GOLD + (120,), width=2)
+        em = C.emoji_image(glyph, 52)
+        if em:
+            im.alpha_composite(em, (ex + (ew - em.width) // 2, 650 + (eh - em.height) // 2))
+        ex += ew + gap
+    d.line([150, 750, CARD_W - 150, 750], fill=GOLD + (90,), width=1)
     f_p = serif_for(t["price"], 31, "bold")
-    d.text(((CARD_W - d.textlength(t["price"], font=f_p)) / 2, 716), t["price"], font=f_p, fill=INK + (255,))
+    d.text(((CARD_W - d.textlength(t["price"], font=f_p)) / 2, 770), t["price"], font=f_p, fill=INK + (255,))
     # Fuss + Siegel
     f_url = serif(26, "bold")
     d.text((70, 858), "pixelmaps.org", font=f_url, fill=INK + (255,))
@@ -390,7 +406,7 @@ def build(city, lang, out, duration=9.0):
                 u = min(1.0, (tnow - 4.35) / 0.5)
                 s = 10 + 12 * ease_out(u)
                 pulse = 0.5 + 0.5 * math.sin((tnow - 4.35) * 5.0)
-                m = pixel_marker(s, pulse)
+                m = pixel_marker(s, pulse, glyph="🍀")
                 px, py = W // 2, MAP_H // 2 - CENTER_OFFSET
                 lay.alpha_composite(m, (px - m.width // 2, py - m.height // 2))
                 if tnow >= 4.7:
@@ -436,13 +452,13 @@ def build(city, lang, out, duration=9.0):
         subprocess.run([ff, "-y", "-framerate", str(FPS), "-i", os.path.join(fd, "f%04d.png"),
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast", silent],
                        check=True, capture_output=True)
-        audio = C.synth_music(duration + 0.4, "neon")
+        audio = A.write_techno(os.path.join(tmp, "techno.wav"), duration + 0.4, bpm=126, seed=17)
         fx = os.path.join(tmp, "sfx.wav")
         synth_sfx(fx, duration + 0.4)
         ad = os.path.join(tmp, "m.m4a")
         subprocess.run([ff, "-y", "-i", audio, "-i", fx, "-filter_complex",
-                        "[0:a][1:a]amix=inputs=2:duration=longest:weights=1 0.85,"
-                        "loudnorm=I=-17:TP=-1.5:LRA=13,aresample=48000",
+                        "[0:a][1:a]amix=inputs=2:duration=longest:weights=0.55 1.0,"
+                        "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000",
                         "-ac", "2", "-c:a", "aac", "-b:a", "160k", ad], check=True, capture_output=True)
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         subprocess.run([ff, "-y", "-i", silent, "-i", ad,

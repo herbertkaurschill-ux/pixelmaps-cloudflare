@@ -13,6 +13,9 @@ import argparse, json, math, os, random, subprocess, sys, tempfile, shutil
 import numpy as np
 from PIL import Image, ImageDraw
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audio_techno as A
+
 W = 1080
 H = 1920
 FPS = 30
@@ -599,6 +602,22 @@ def build_overlay(title, lang="de", variant="classic", custom=None):
     f_cap = font_for(T["caption"], 26, "regular")
     capc = (140, 165, 185, 255) if not light else (70, 88, 108, 255)
     d.text((W / 2 - d.textlength(T["caption"], font=f_cap) / 2, 1776), T["caption"], font=f_cap, fill=capc)
+
+    # Emoji-Clips: sichtbare Auswahl statt nur Textwort "Emoji".
+    blob = " ".join([T["eyebrow"], T["caption"]] + [str(x[0]) for x in T["claim"]]).lower()
+    if any(w in blob for w in ("emoji", "эмодзи", "表情", "इमोजी")):
+        glyphs = ["🍀", "🚀", "🦊", "🌍", "🌊"]
+        ew, eh, gap = 76, 76, 20
+        total = len(glyphs) * ew + (len(glyphs) - 1) * gap
+        ex = (W - total) / 2
+        ey = 1208
+        for g in glyphs:
+            d.rounded_rectangle([ex, ey, ex + ew, ey + eh], radius=20,
+                                fill=(4, 14, 26, 220) if not light else (255, 253, 246, 220),
+                                outline=(86, 225, 236, 150) if not light else (30, 42, 60, 150),
+                                width=2)
+            paste_emoji(ov, g, ex + ew / 2, ey + eh / 2, 56)
+            ex += ew + gap
     return V, ov
 
 
@@ -757,7 +776,7 @@ def draw_fx(full, i, V):
     return full
 
 
-def build(prompt, title, out, duration, lang="de", variant="classic", custom=None, focus=None):
+def build(prompt, title, out, duration, lang="de", variant="classic", custom=None, focus=None, music=None):
     world = load_world_map()
     pops = load_pixels()
     tmp = tempfile.mkdtemp(prefix="clipmap")
@@ -875,10 +894,14 @@ def build(prompt, title, out, duration, lang="de", variant="classic", custom=Non
         subprocess.run([ff, "-y", "-framerate", str(FPS), "-i", os.path.join(fd, "f%04d.png"),
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast", silent],
                        check=True, capture_output=True)
-        audio = synth_music(duration + 0.4, variant)
+        if music == "techno":
+            audio = A.write_techno(os.path.join(tmp, "techno.wav"),
+                                   duration + 0.4, bpm=126, seed=21)
+        else:
+            audio = synth_music(duration + 0.4, variant)
         ad = os.path.join(tmp, "music.m4a")
         subprocess.run([ff, "-y", "-i", audio,
-                        "-af", "loudnorm=I=-17:TP=-1.5:LRA=13,aresample=48000",
+                        "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000",
                         "-ac", "2", "-c:a", "aac", "-b:a", "160k", ad],
                        check=True, capture_output=True)
         os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -1212,6 +1235,7 @@ def main():
     ap.add_argument("--claim", default=None, help="JSON: eyebrow/claim/caption")
     ap.add_argument("--scenes", default=None, help="JSON: Story-Szenen")
     ap.add_argument("--focus", default=None, help="lat,lon[,zoom] – Kamera zoomt auf den Punkt")
+    ap.add_argument("--music", default="", help="Audio-Override, z. B. techno")
     a = ap.parse_args()
     if a.story:
         build_story(a.out, 16.8 if a.duration == 6 else float(a.duration))
@@ -1242,7 +1266,7 @@ def main():
             focus = (float(parts[0]), float(parts[1]),
                      float(parts[2]) if len(parts) > 2 else 2.4)
         build(a.prompt, a.title, a.out, a.duration, lang=a.lang, variant=a.variant,
-              custom=custom, focus=focus)
+              custom=custom, focus=focus, music=a.music or None)
 
 
 if __name__ == "__main__":

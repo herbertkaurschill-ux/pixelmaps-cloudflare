@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import clipmap as cm
+import audio_techno as at
 
 W, H, FPS, SR = 1080, 1920, 30, 44100
 DUR = 10.0
@@ -694,6 +695,26 @@ def scene(t):
         bottom = draw_hook(frame, 660, 132, a_e, max_w=880)
         line(frame, SUB, 54, bottom + 54 * 0.30 + 54 * 0.55, TEAL, a_e, max_w=900)
 
+    # ── Sichtbare Emoji-Auswahl ──────────────────────────────────
+    # Nur verfuegbare Emojis, keine erfundenen Pixel- oder Kundendaten.
+    a_em = min(1.0, max(0.0, (t - 0.35) / 0.45))
+    if a_em > 0:
+        emo_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ed = ImageDraw.Draw(emo_layer)
+        glyphs = ["🍀", "🚀", "🦊", "🌍", "🌊"]
+        ew, eh, gap = 74, 74, 20
+        total_w = len(glyphs) * ew + (len(glyphs) - 1) * gap
+        ex = (W - total_w) / 2
+        ey = 1460
+        for g in glyphs:
+            ed.rounded_rectangle([ex, ey, ex + ew, ey + eh], radius=20,
+                                 fill=(4, 14, 26, 220), outline=TEAL + (150,), width=2)
+            cm.paste_emoji(emo_layer, g, ex + ew / 2, ey + eh / 2, 56)
+            ex += ew + gap
+        r, g_, b, al = emo_layer.split()
+        al = al.point(lambda v: int(v * a_em))
+        comp(frame, Image.merge("RGBA", (r, g_, b, al)))
+
     line(frame, "PIXELMAPS.ORG", 24, 118, TEAL_DIM, 0.8, max_w=600, tracking=9)
     comp(frame, VIG)
     return frame
@@ -701,7 +722,9 @@ def scene(t):
 
 # ────────────────────────────── Audio ──────────────────────────────
 def audio(dur, out_wav):
-    bed = cm.synth_music(dur + 0.5, "drive")
+    # Kostenloser Techno-Beat statt weichem Ambient-Pad. Pfad ist pro Output
+    # eindeutig, damit parallele Renderläufe sich nicht gegenseitig ueberschreiben.
+    bed = at.write_techno(out_wav + ".bed.wav", dur + 0.5, bpm=126, seed=31)
     with wave.open(bed) as w:
         raw = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
         ch = w.getnchannels()

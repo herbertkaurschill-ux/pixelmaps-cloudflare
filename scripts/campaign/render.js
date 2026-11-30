@@ -51,6 +51,7 @@ function render(v, out) {
         "--variant", v.variant || "classic"
       );
       if (v.focus) args.push("--focus", v.focus);
+      if (v.music) args.push("--music", v.music);
     }
     const p = spawn("python3", args, { stdio: ["ignore", "inherit", "inherit"] });
     p.on("error", reject);
