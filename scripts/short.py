@@ -716,6 +716,12 @@ def scene(t):
         comp(frame, Image.merge("RGBA", (r, g_, b, al)))
 
     line(frame, "PIXELMAPS.ORG", 24, 118, TEAL_DIM, 0.8, max_w=600, tracking=9)
+    # Pflicht-Attribution: auch bei Kamera-Zoom dauerhaft sichtbar.
+    f_attr = F(20, False)
+    attr = "© OpenStreetMap"
+    d_attr = ImageDraw.Draw(frame)
+    d_attr.text((W - d_attr.textlength(attr, font=f_attr) - 28, 1848), attr,
+                font=f_attr, fill=MUTED + (150,))
     comp(frame, VIG)
     return frame
 

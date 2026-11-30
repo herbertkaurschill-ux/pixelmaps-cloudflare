@@ -603,6 +603,12 @@ def build_overlay(title, lang="de", variant="classic", custom=None):
     capc = (140, 165, 185, 255) if not light else (70, 88, 108, 255)
     d.text((W / 2 - d.textlength(T["caption"], font=f_cap) / 2, 1776), T["caption"], font=f_cap, fill=capc)
 
+    # Pflicht-Attribution: bleibt auch nach Zoom und Crop sichtbar im Bild.
+    f_attr = font_for("© OpenStreetMap", 20, "regular")
+    attr = "© OpenStreetMap"
+    d.text((W - d.textlength(attr, font=f_attr) - 28, 1848), attr,
+           font=f_attr, fill=(150, 170, 190, 155) if not light else (60, 75, 90, 155))
+
     # Emoji-Clips: sichtbare Auswahl statt nur Textwort "Emoji".
     blob = " ".join([T["eyebrow"], T["caption"]] + [str(x[0]) for x in T["claim"]]).lower()
     if any(w in blob for w in ("emoji", "эмодзи", "表情", "इमोजी")):
