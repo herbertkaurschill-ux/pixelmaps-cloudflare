@@ -561,18 +561,32 @@ def build_overlay(title, lang="de", variant="classic", custom=None):
         d.rounded_rectangle([36, 36, 36 + bw, 112], radius=38,
                             fill=(8, 20, 38, 205), outline=(120, 220, 255, 220), width=2)
     d.text((68, 50), badge_txt, font=f_badge, fill=(150, 230, 255, 255) if not light else (30, 42, 60, 255))
-    # unterer Verlauf fuer Textkontrast
+    # Unterer Verlauf fuer Textkontrast. Der Textblock sitzt bewusst ueber
+    # den unteren ~350 px: TikTok, Reels und Shorts verdecken diesen Bereich
+    # mit Beschreibung, Buttons und Musikzeile. Vorher lagen Caption (1776)
+    # und Attribution (1848) genau darin und wirkten abgeschnitten.
+    SAFE_BOTTOM = 380
+    FOOT_TOP = H - 1000
     foot_top = (250, 247, 240) if light else (5, 9, 17)
-    for i in range(H - 700, H):
-        a = int(240 * (i - (H - 700)) / 700)
+    for i in range(FOOT_TOP, H):
+        a = int(240 * (i - FOOT_TOP) / (H - FOOT_TOP))
         d.rectangle([0, i, W, i], fill=foot_top + (a,))
+    line_h = {46: 62, 64: 86, 40: 54, 42: 56, 54: 72, 56: 74, 58: 78, 62: 84,
+              66: 82, 70: 90, 72: 92}
+    total_h = sum(line_h.get(size, size + 20) for _t, _s, size, _k in T["claim"])
+    f_cap = font_for(T["caption"], 26, "regular")
+    cap_y = H - SAFE_BOTTOM - 20
+    cta_h = 88
+    by = cap_y - 18 - cta_h
+    claim_y = by - 28 - total_h
+    eyebrow_y = claim_y - 58
+    emoji_ey = eyebrow_y - 28 - 76
     # Eyebrow
     f_ey = font_for(T["eyebrow"], 26, "medium")
     draw_tracked(d, T["eyebrow"].replace("   ", " \u00b7 "),
-                 f_ey, W / 2, 1302, (60, 110, 140, 255) if light else (86, 225, 236, 255), tracking=6)
+                 f_ey, W / 2, eyebrow_y, (60, 110, 140, 255) if light else (86, 225, 236, 255), tracking=6)
     # Claim-Zeilen
-    y = 1370
-    line_h = {46: 62, 64: 86, 40: 54, 42: 56, 54: 72, 56: 74, 58: 78, 62: 84}
+    y = claim_y
     for text, style, size, kind in T["claim"]:
         f = font_for(text, size, style)
         tx = d.textlength(text, font=f) / 2
@@ -593,21 +607,20 @@ def build_overlay(title, lang="de", variant="classic", custom=None):
     f_cta = font(50, "demi")
     cta = "pixelmaps.org"
     cw = d.textlength(cta, font=f_cta) + 64
-    by = 1658
     cta_fill = (0, 180, 210, 240) if not light else (214, 83, 74, 240)
-    d.rounded_rectangle([(W - cw) / 2, by, (W + cw) / 2, by + 88], radius=44, fill=cta_fill)
+    d.rounded_rectangle([(W - cw) / 2, by, (W + cw) / 2, by + cta_h], radius=44, fill=cta_fill)
     d.text(((W - d.textlength(cta, font=f_cta)) / 2, by + 12), cta, font=f_cta,
            fill=(255, 253, 246, 255) if not light else (255, 255, 255, 255))
     # Caption
-    f_cap = font_for(T["caption"], 26, "regular")
     capc = (140, 165, 185, 255) if not light else (70, 88, 108, 255)
-    d.text((W / 2 - d.textlength(T["caption"], font=f_cap) / 2, 1776), T["caption"], font=f_cap, fill=capc)
+    d.text((W / 2 - d.textlength(T["caption"], font=f_cap) / 2, cap_y), T["caption"], font=f_cap, fill=capc)
 
-    # Pflicht-Attribution: bleibt auch nach Zoom und Crop sichtbar im Bild.
+    # Pflicht-Attribution: oben rechts, ausserhalb der Plattform-Bedienleiste,
+    # bleibt auch nach Zoom und Crop sichtbar im Bild.
     f_attr = font_for("© OpenStreetMap", 20, "regular")
     attr = "© OpenStreetMap"
-    d.text((W - d.textlength(attr, font=f_attr) - 28, 1848), attr,
-           font=f_attr, fill=(150, 170, 190, 155) if not light else (60, 75, 90, 155))
+    d.text((W - d.textlength(attr, font=f_attr) - 28, 50), attr,
+           font=f_attr, fill=(150, 170, 190, 180) if not light else (60, 75, 90, 180))
 
     # Emoji-Clips: sichtbare Auswahl statt nur Textwort "Emoji".
     blob = " ".join([T["eyebrow"], T["caption"]] + [str(x[0]) for x in T["claim"]]).lower()
@@ -616,7 +629,7 @@ def build_overlay(title, lang="de", variant="classic", custom=None):
         ew, eh, gap = 76, 76, 20
         total = len(glyphs) * ew + (len(glyphs) - 1) * gap
         ex = (W - total) / 2
-        ey = 1208
+        ey = emoji_ey
         for g in glyphs:
             d.rounded_rectangle([ex, ey, ex + ew, ey + eh], radius=20,
                                 fill=(4, 14, 26, 220) if not light else (255, 253, 246, 220),

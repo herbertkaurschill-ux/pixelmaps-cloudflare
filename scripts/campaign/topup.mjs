@@ -12,7 +12,7 @@ import { createRequire } from "module";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const { loadClipIndex, langOf } = require("./clip-index.cjs");
-const { buildPost } = require("./post-text.cjs");
+const { buildPost, topicOf } = require("./post-text.cjs");
 const CFG = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".n8n/agent/config.json"), "utf8"));
 const ORG = CFG.bufferOrgId || "6aafe8c03cf501260e7e406c";
 const CH = CFG.bufferChannels || {};
@@ -98,7 +98,7 @@ function dynamicItems(platform, usedVideos) {
       // salt rotiert den Hook, falls der Text auf dem Kanal schon steht.
       let built = null;
       for (let salt = 0; salt < 7; salt++) {
-        const cand = buildPost({ platform, lang: langOf(item.video), date: day, clipTitle: titleFor(item.video), salt });
+        const cand = buildPost({ platform, lang: langOf(item.video), date: day, clipTitle: titleFor(item.video), salt, topic: topicOf(item.video) });
         if (!built) built = cand;
         if (!chanText.has(cand.text.trim())) { built = cand; break; }
       }

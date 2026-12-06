@@ -42,7 +42,8 @@ const lang = t.langForDate(process.argv[3]);
 const j = JSON.parse(fs.readFileSync(file, "utf8"));
 fs.writeFileSync(file.replace(/\.json$/, ".pre-intl.json"), JSON.stringify(j, null, 2));
 for (const p of j.posts || []) {
-  const b = t.buildPost({ platform: p.platform, lang, date: process.argv[3] });
+  // Tagesclips sind Strassenkarten -> Strassen-Hooks, keine Emoji-/Landes-Hooks.
+  const b = t.buildPost({ platform: p.platform, lang, date: process.argv[3], topic: "street" });
   p.hook = b.text;
   p.caption = "";
   p.cta = "";

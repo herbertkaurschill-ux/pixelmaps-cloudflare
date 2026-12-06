@@ -9,7 +9,7 @@ import { fileURLToPath } from "url";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const { buildPost } = require("./post-text.cjs");
+const { buildPost, topicOf } = require("./post-text.cjs");
 const { langOf } = require("./clip-index.cjs");
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -127,7 +127,7 @@ async function replace() {
       const hh = 15 + (k % 4);
       const dueAt = `${day}T${String(hh).padStart(2, "0")}:00:00Z`;
       // Text + Titel je Kanal (campaign/post-text.cjs).
-      const built = buildPost({ platform, lang: langOf(v.id), date: day, clipTitle: v.title });
+      const built = buildPost({ platform, lang: langOf(v.id), date: day, clipTitle: v.title, topic: topicOf(v.id) });
       const title = built.title;
       const text = built.text;
       const asset = assetFor(platform, v.id, title);
@@ -218,7 +218,7 @@ async function swap() {
       const day = isoDay(k + START);
       const hh = 15 + (k % 4);
       const dueAt = `${day}T${String(hh).padStart(2, "0")}:00:00Z`;
-      const built = buildPost({ platform, lang: langOf(v.id), date: day, clipTitle: v.title, salt: k });
+      const built = buildPost({ platform, lang: langOf(v.id), date: day, clipTitle: v.title, salt: k, topic: topicOf(v.id) });
       const title = built.title;
       const asset = assetFor(platform, v.id, title);
       const input = {

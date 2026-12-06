@@ -157,7 +157,7 @@ async function run(){
       // dem LLM-Hook ("Travel the globe.") – der verkaufte nichts.
       const { pt } = campaignTools();
       const built = (pt && pt.buildPost)
-        ? pt.buildPost({platform: pl, lang, date: day, clipTitle: clip.title, salt: added})
+        ? pt.buildPost({platform: pl, lang, date: day, clipTitle: clip.title, salt: added, topic: pt.topicOf ? pt.topicOf(clip.id) : undefined})
         : {text: (l.en || w.hook || "Explore the world.") + "\n\n" + withUtm("https://"+SITE, pl, w.ideaId), title: l.en || w.hook || "PixelMaps"};
       const ok = await createPost({channelId:CH[pl], platform: pl, text: built.text, title: built.title, assetUrl: asset, dueAt: dt.toISOString()});
       if(ok){

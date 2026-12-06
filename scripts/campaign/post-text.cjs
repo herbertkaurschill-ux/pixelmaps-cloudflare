@@ -386,11 +386,35 @@ const COUNTRY_HOOKS = {
   ],
 };
 
+// Nur der Slogan ist an alle Sprachen gehaengt; Hooks bleiben nach Thema
+// getrennt, sonst bekommt ein Strassen-Clip einen Emoji-Hook (oder umgekehrt)
+// und Video und Caption passen inhaltlich nicht mehr zusammen.
 for (const lang of Object.keys(COPY)) {
   if (SLOGAN[lang]) COPY[lang].slogan = SLOGAN[lang];
-  if (EMOJI_HOOKS[lang]) COPY[lang].hooks.unshift(...EMOJI_HOOKS[lang]);
-  if (COUNTRY_HOOKS[lang]) COPY[lang].hooks.unshift(...COUNTRY_HOOKS[lang]);
-  if (EMOJI_TITLES[lang]) COPY[lang].titles.unshift(...EMOJI_TITLES[lang]);
+}
+
+// Thema aus der Clip-ID ableiten. "street" gilt auch fuer die taeglichen
+// Clips (2026-12-04-TikTok.mp4), die immer eine Strassenkarte zeigen.
+function topicOf(id) {
+  const s = String(id || "");
+  if (s.startsWith("emoji-")) return "emoji";
+  if (s.startsWith("country-")) return "country";
+  if (s.startsWith("street-")) return "street";
+  if (/^\d{4}-\d{2}-\d{2}-/.test(s)) return "street";
+  return "generic";
+}
+
+function hooksFor(lang, topic) {
+  const c = COPY[lang] || COPY.en;
+  if (topic === "emoji") return EMOJI_HOOKS[lang] || c.hooks;
+  if (topic === "country") return COUNTRY_HOOKS[lang] || c.hooks;
+  return c.hooks;
+}
+
+function titlesFor(lang, topic) {
+  const c = COPY[lang] || COPY.en;
+  if (topic === "emoji") return EMOJI_TITLES[lang] || c.titles;
+  return c.titles;
 }
 
 function pick(arr, i) {
@@ -432,13 +456,17 @@ function tagsFor(lang, platform, idx) {
 // salt verschiebt die Auswahl, wenn ein Kanal den Text schon hat.
 // clipTitle ist der Titel des Videos selbst; er beschreibt den Inhalt und
 // liefert auf YouTube den besseren Titel als eine reine Produktzeile.
-function buildPost({ platform, lang, date, design, siteUrl, salt, clipTitle }) {
+function buildPost({ platform, lang, date, design, siteUrl, salt, clipTitle, topic }) {
   const c = COPY[lang] || COPY.en;
+  const kind = topic || "generic";
   const idx = dayIndex(date) + (OFFSET[platform] || 0) + (design === "pop" ? 1 : 0) + (salt || 0);
-  const hook = pick(c.hooks, idx);
+  const hook = pick(hooksFor(lang, kind), idx);
   const body = pick(c.bodies, Math.floor(idx / 3));
   const cta = c.cta[platform] || c.cta.Instagram;
-  const slogan = c.slogan || "";
+  // Der Emoji-Slogan gilt nur fuer Emoji-Clips; sonst wuerde ein Strassen-
+  // oder Landes-Clip von Emojis sprechen.
+  const slogan = kind === "emoji" ? (c.slogan || "") : "";
+  const sloganBlock = slogan ? `${slogan}\n\n` : "";
   const tags = tagsFor(lang, platform, idx);
   const link = withUtm(siteUrl || SITE, platform);
 
@@ -446,20 +474,20 @@ function buildPost({ platform, lang, date, design, siteUrl, salt, clipTitle }) {
   let title;
   if (platform === "YouTubeShorts") {
     // Titel: Inhalt des Clips zuerst, dann Suchbegriff, dann " #Shorts".
-    const base = String(clipTitle || "").trim() || pick(c.titles, idx);
+    const base = String(clipTitle || "").trim() || pick(titlesFor(lang, kind), idx);
     const hasKeyword = /pixel|píxel|píxeis|piksel|пиксел|पिक्सेल|像素/i.test(base);
     const hasPrice = /€|euro/i.test(base);
     title = hasKeyword || hasPrice ? base : `${base} · 1 €`;
     if (!/#shorts/i.test(title) && title.length + 8 <= 95) title += " #Shorts";
-    text = `${hook}\n\n${slogan}\n\n${body}\n\n${cta} ${link}\n\n${tags.join(" ")}`;
+    text = `${hook}\n\n${sloganBlock}${body}\n\n${cta} ${link}\n\n${tags.join(" ")}`;
   } else if (platform === "Instagram") {
     // Reels: Hook, Slogan, Nutzen, Link-in-Bio. Kein nackter Link im Text.
     title = hook;
-    text = `${hook}\n\n${slogan}\n\n${body}\n\n${cta}\n\n${tags.join(" ")}`;
+    text = `${hook}\n\n${sloganBlock}${body}\n\n${cta}\n\n${tags.join(" ")}`;
   } else {
     // TikTok: kurz, erste Zeile entscheidet, wenige Tags.
     title = hook;
-    text = `${hook}\n${slogan}\n${cta}\n\n${tags.join(" ")}`;
+    text = `${hook}\n${slogan ? `${slogan}\n` : ""}${cta}\n\n${tags.join(" ")}`;
   }
   return { platform, lang, text, title, tags, url: link };
 }
@@ -474,7 +502,7 @@ function langForDate(date) {
   return LANGS[((i % LANGS.length) + LANGS.length) % LANGS.length];
 }
 
-module.exports = { buildPost, withUtm, dayIndex, langForDate, LANGS, COPY, PLATFORMS, TAG_COUNT };
+module.exports = { buildPost, withUtm, dayIndex, langForDate, LANGS, COPY, PLATFORMS, TAG_COUNT, topicOf };
 
 // Vorschau:  node scripts/campaign/post-text.cjs [tage] [sprache]
 if (require.main === module) {

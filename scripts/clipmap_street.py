@@ -297,10 +297,15 @@ def certificate(lang, thumb, city):
     d.line([150, 750, CARD_W - 150, 750], fill=GOLD + (90,), width=1)
     f_p = serif_for(t["price"], 31, "bold")
     d.text(((CARD_W - d.textlength(t["price"], font=f_p)) / 2, 770), t["price"], font=f_p, fill=INK + (255,))
-    # Fuss + Siegel
-    f_url = serif(26, "bold")
-    d.text((70, 858), "pixelmaps.org", font=f_url, fill=INK + (255,))
-    d.line([70, 902, 300, 902], fill=INK + (55,), width=1)
+    # Fuss + Siegel. Der Call-to-Action steht direkt auf der Urkunde, damit er
+    # beim Hochfahren mitkommt und nicht in der Plattform-Bedienleiste landet.
+    cta_txt = t["cta"]
+    f_url = serif_for(cta_txt, 24, "bold")
+    while d.textlength(cta_txt, font=f_url) > 640 and f_url.size > 18:
+        f_url = serif_for(cta_txt, f_url.size - 1, "bold")
+    tw = d.textlength(cta_txt, font=f_url)
+    d.text((70, 858), cta_txt, font=f_url, fill=INK + (255,))
+    d.line([70, 902, 70 + tw, 902], fill=INK + (55,), width=1)
     sg = seal(126, "1.000", "PIXEL")
     im.alpha_composite(sg, (CARD_W - 196, 806))
     # leicht drehen + Schatten
@@ -426,24 +431,21 @@ def build(city, lang, out, duration=9.0):
                         d2.ellipse([W // 2 - r, MAP_H // 2 - CENTER_OFFSET - r,
                                     W // 2 + r, MAP_H // 2 - CENTER_OFFSET + r],
                                    outline=CYAN + (a,), width=max(2, int(7 * (1 - uu))))
-            # Urkunde faehrt rein
+            # Urkunde faehrt rein. Unterkante bei 1500: die unteren ~380 px
+            # verdecken TikTok/Reels/Shorts mit Beschreibung, Buttons und
+            # Musikzeile – inklusive CTA und Siegel auf der Urkunde.
             if tnow >= 5.35:
                 u = ease_out((tnow - 5.35) / 0.75)
-                top = 1840 - card.height
+                top = 1500 - card.height
                 cy_card = int(1920 + 60 - (1920 + 60 - top) * u)
                 a = min(1.0, (tnow - 5.35) / 0.4)
                 lay.alpha_composite(faded(card, a), ((W - card.width) // 2, cy_card))
-            # CTA im Bild: Shorts-Beschreibungen werden kaum gelesen.
-            if tnow >= 6.05:
-                a_cta = min(1.0, (tnow - 6.05) / 0.35)
-                cta = chip(t["cta"], 32, "demi", (4, 14, 26, 235),
-                           (240, 255, 255, 255), outline=(86, 225, 236, 180))
-                lay.alpha_composite(faded(cta, a_cta), ((W - cta.width) // 2, 1844))
-            # Attribution (Pflicht)
-            f = C.font(20, "regular")
-            d = ImageDraw.Draw(lay)
-            d.text((W - d.textlength("© OpenStreetMap", font=f) - 22, 26),
-                   "© OpenStreetMap", font=f, fill=(200, 220, 235, 120))
+            # Attribution (Pflicht). Auf der hellen Karte ist hellgraue Schrift
+            # kaum lesbar, deshalb kleiner dunkler Chip oben rechts – ausserhalb
+            # der Plattform-Bedienleiste und dauerhaft im Bild.
+            attr_chip = chip("© OpenStreetMap", 20, "regular",
+                             (4, 14, 26, 135), (214, 230, 242, 225), pad=(14, 8))
+            lay.alpha_composite(attr_chip, (W - attr_chip.width - 22, 16))
             full = Image.alpha_composite(full, lay)
             full.convert("RGB").save(os.path.join(fd, f"f{i:04d}.png"))
         # Video + Ton

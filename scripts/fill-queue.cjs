@@ -24,7 +24,7 @@ const RESERVE = (() => {
 })();
 const TRIM_TARGET = Math.max(0, MAX - RESERVE);
 const { loadClipIndex, pickClip } = require("./campaign/clip-index.cjs");
-const { buildPost, langForDate } = require("./campaign/post-text.cjs");
+const { buildPost, langForDate, topicOf } = require("./campaign/post-text.cjs");
 const CLIP_INDEX = loadClipIndex();
 
 const DAY0 = Date.parse("2026-09-22T00:00:00Z") / 86400000;
@@ -124,7 +124,7 @@ function modeFor(platform, dueAt) {
       // salt rotiert den Hook, falls der Text auf dem Kanal schon steht.
       let built = null;
       for (let salt = 0; salt < 7; salt++) {
-        const cand = buildPost({ platform, lang: info.lang, date: day, design: info.design, salt, clipTitle: clip.title });
+        const cand = buildPost({ platform, lang: info.lang, date: day, design: info.design, salt, clipTitle: clip.title, topic: topicOf(clip.id) });
         if (!built) built = cand;
         if (!chanTexts.has(cand.text.trim())) { built = cand; break; }
       }

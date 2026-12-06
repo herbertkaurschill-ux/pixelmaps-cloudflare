@@ -42,7 +42,7 @@ for (const lang of LANGS) {
     for (let d = 1; d <= 28; d++) {
       const date = new Date(Date.UTC(2026, 9, d)).toISOString().slice(0, 10);
       try {
-        const p = buildPost({ platform, lang, date, design: "neon" });
+        const p = buildPost({ platform, lang, date, design: "neon", topic: "country" });
         HOOKS[lang].add(String(p.text || "").split("\n")[0].trim());
       } catch (_) {}
     }

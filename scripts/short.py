@@ -720,7 +720,9 @@ def scene(t):
     f_attr = F(20, False)
     attr = "© OpenStreetMap"
     d_attr = ImageDraw.Draw(frame)
-    d_attr.text((W - d_attr.textlength(attr, font=f_attr) - 28, 1848), attr,
+    # Ueber der Plattform-Bedienleiste (TikTok/Reels/Shorts verdecken die
+    # unteren ~340 px), direkt unter der Emoji-Reihe.
+    d_attr.text((W - d_attr.textlength(attr, font=f_attr) - 28, 1560), attr,
                 font=f_attr, fill=MUTED + (150,))
     comp(frame, VIG)
     return frame
