@@ -477,6 +477,7 @@ async function createCheckout(env, body, request) {
   const emoji = String(body.emoji || "").trim();
   if (emoji && !ALLOWED_EMOJI.has(emoji)) throw new Error("Invalid emoji");
   const consent = body.consent === true || body.consent === "true" || String(body.consent) === "1";
+  const withdrawalConsent = body.withdrawal_consent === true || body.withdrawal_consent === "true" || String(body.withdrawal_consent) === "1";
 
   // Optionales Geschenk-PDF: fester Aufpreis von 9 EUR, landeswaehrung convertiert.
   const gift = body.gift === true || body.gift === "true" || String(body.gift) === "1";
@@ -486,6 +487,7 @@ async function createCheckout(env, body, request) {
 
   if (!name || !email) throw new Error("Name and email are required");
   if (!consent) throw new Error("Consent to the privacy policy is required");
+  if (!withdrawalConsent) throw new Error("Consent to immediate performance is required");
 
   // Referral: "ref" = Code, über den dieser Kauf geworben wurde.
   const refCode = normalizeRef(body.ref);
@@ -571,7 +573,8 @@ async function createCheckout(env, body, request) {
     "metadata[place_name]":placeName,
     "metadata[gift]":gift ? "1" : "0",
     "metadata[gift_to]":giftTo,
-    "metadata[gift_note]":giftNote
+    "metadata[gift_note]":giftNote,
+    "metadata[immediate_performance]":withdrawalConsent ? "1" : "0"
   });
 
   let usedCurrency = price.currency;
@@ -1549,26 +1552,7 @@ async function router(request, env) {
     !/\.([a-z0-9]{2,5})$/i.test(url.pathname);
   if (isPage) trackView(env, "page", url.pathname || "/");
 
-  const res = await env.ASSETS.fetch(request);
-  if (isPage) return withAbAssignment(url, request, res);
-  return res;
-}
-
-// A/B-Auto-Zuteilung: erste HTML-Ladung bekommt einen Cookie (50/50), danach
-// bleibt der Besucher in seiner Gruppe. ?v=a|b ueberschreibt nur zum Testen.
-function abFromCookie(request) {
-  const m = /(?:^|;\s*)pm_ab=([ab])/.exec(request.headers.get("cookie") || "");
-  return m ? m[1] : null;
-}
-
-function withAbAssignment(url, request, res) {
-  const v = url.searchParams.get("v");
-  if (/^[ab]$/.test(v || "")) return res;
-  if (abFromCookie(request)) return res;
-  const group = Math.random() < 0.5 ? "a" : "b";
-  const out = new Response(res.body, res);
-  out.headers.set("Set-Cookie", `pm_ab=${group}; Path=/; Max-Age=31536000; SameSite=Lax`);
-  return out;
+  return env.ASSETS.fetch(request);
 }
 
 // ── SEO: robots.txt + sitemap.xml ───────────────────────────────────────

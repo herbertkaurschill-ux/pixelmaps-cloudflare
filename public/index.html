@@ -457,6 +457,11 @@
           <span data-i18n="consentLabel">I agree that my display name, website and message may be publicly shown on the map, and that my data is processed according to the <a href="/en/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">privacy policy</a>. I accept the <a href="/en/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">terms</a> and I am at least 16 years old.</span>
         </label>
 
+        <label class="flex items-start gap-2 text-[11px] leading-snug text-slate-400 cursor-pointer">
+          <input type="checkbox" id="withdrawal-consent" required class="mt-0.5 accent-emerald-500 w-4 h-4 flex-none">
+          <span data-i18n="withdrawalLabel">I expressly request that performance begins immediately after payment. I acknowledge that I lose my right of withdrawal once the digital service has been fully performed (pixel registration and delivery of the certificate by email).</span>
+        </label>
+
         <div id="checkout-error" class="hidden text-xs md:text-sm text-red-300 bg-red-950/40 border border-red-900/50 rounded-lg p-2.5"></div>
 
         <button type="submit" id="submit-btn"
@@ -1480,6 +1485,7 @@
         message: document.getElementById('message').value.trim().slice(0, 30),
         emoji: checkoutEmoji,
         consent: document.getElementById('consent').checked,
+        withdrawal_consent: document.getElementById('withdrawal-consent').checked,
         cc: window.PM_CC || '',
         currency: window.PM_PRICE ? window.PM_PRICE.currency : '',
         place_label: selectedPlaceLabel || undefined,
@@ -1607,6 +1613,7 @@
         loading:'Ort wird ermittelt ...',
         selectedPlace:'Ort ausgewählt',
         consentLabel:'Ich willige ein, dass mein Anzeigename, meine Webseite und meine Nachricht öffentlich auf der Karte angezeigt werden, und dass meine Daten gemäß der <a href="/datenschutz" target="_blank" rel="noopener" class="text-emerald-400 underline">Datenschutzerklärung</a> verarbeitet werden. Ich akzeptiere die <a href="/agb" target="_blank" rel="noopener" class="text-emerald-400 underline">AGB</a> und bin mindestens 16 Jahre alt.',
+        withdrawalLabel:'Ich verlange ausdrücklich, dass die Leistung sofort nach der Zahlung beginnt. Mir ist bekannt, dass mein Widerrufsrecht mit vollständiger Erbringung der digitalen Leistung (Pixel-Registrierung und Zusendung der Urkunde per E-Mail) erlischt.',
         footerImprint:'Impressum', footerPrivacy:'Datenschutz', footerTerms:'AGB', footerAbout:'Über & FAQ'
       },
       en: {
@@ -1651,6 +1658,7 @@
         loading:'Finding place ...',
         selectedPlace:'Place selected',
         consentLabel:'I agree that my display name, website and message may be publicly shown on the map, and that my data is processed according to the <a href="/en/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">privacy policy</a>. I accept the <a href="/en/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">terms</a> and I am at least 16 years old.',
+        withdrawalLabel:'I expressly request that performance begins immediately after payment. I acknowledge that my right of withdrawal expires once the digital service has been fully performed (pixel registration and delivery of the certificate by email).',
         footerImprint:'Imprint', footerPrivacy:'Privacy', footerTerms:'Terms', footerAbout:'About & FAQ'
       },
       fr: {
@@ -1773,6 +1781,7 @@
         place:'位置：', placeUnknown:'无法确定位置',
         loading:'正在查找位置…', selectedPlace:'已选择位置',
         consentLabel:'我同意我的显示名称、网站和消息可以在地图上公开展示，并且我的数据将按照 <a href="/en/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">隐私政策</a> 处理。我接受 <a href="/en/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">条款</a>，且我至少年满 16 周岁。',
+        withdrawalLabel:'我明确要求付款后立即开始履行服务。我知悉，一旦数字服务全部履行完毕（像素登记及通过电子邮件发送证书），我的撤销权即告消灭。',
         footerImprint:'法律声明', footerPrivacy:'隐私政策', footerTerms:'条款', footerAbout:'关于与常见问题'
       },
       hi: {
@@ -1812,6 +1821,7 @@
         loading:'स्थान खोजा जा रहा है ...',
         selectedPlace:'स्थान चुना गया',
         consentLabel:'मैं सहमत हूँ कि मेरा प्रदर्शित नाम, वेबसाइट और संदेश मानचित्र पर सार्वजनिक रूप से दिखाए जा सकते हैं, और मेरा डेटा <a href="/hi/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">गोपनीयता नीति</a> के अनुसार संसाधित किया जाता है। मैं <a href="/hi/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">नियम और शर्तें</a> स्वीकार करता हूँ और मेरी आयु कम से कम 16 वर्ष है।',
+        withdrawalLabel:'मैं स्पष्ट रूप से अनुरोध करता हूँ कि भुगतान के तुरंत बाद सेवा शुरू हो। मुझे ज्ञात है कि डिजिटल सेवा के पूर्ण रूप से निष्पादित होने (पिक्सल पंजीकरण और ईमेल द्वारा प्रमाणपत्र भेजे जाने) पर मेरा वापसी का अधिकार समाप्त हो जाता है।',
         footerImprint:'छाप', footerPrivacy:'गोपनीयता नीति', footerTerms:'नियम', footerAbout:'परिचय और FAQ'
       },
       tr: {
