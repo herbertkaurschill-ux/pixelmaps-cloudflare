@@ -376,6 +376,7 @@
       <a href="/impressum" rel="noopener" class="hover:text-emerald-400 transition py-0.5" data-i18n="footerImprint">Impressum</a>
       <a href="/datenschutz" rel="noopener" class="hover:text-emerald-400 transition py-0.5" data-i18n="footerPrivacy">Datenschutz</a>
       <a href="/agb" rel="noopener" class="hover:text-emerald-400 transition py-0.5" data-i18n="footerTerms">AGB</a>
+      <button type="button" onclick="pmOpenConsent()" class="hover:text-emerald-400 transition py-0.5" data-i18n="footerCookies">Cookie-Einstellungen</button>
     </footer>
   </main>
 
@@ -1359,18 +1360,54 @@
     }
 
     // A/B-Funnel-Messung (Gruppen a/b): cta_click -> checkout_open -> checkout_submit
+    // sowie Cookie-/Consent-Verwaltung (TDDDG/DSGVO).
     const _abParam = new URLSearchParams(location.search).get('v');
-    const _abCookie = /(?:^|;\s*)pm_ab=([ab])/.exec(document.cookie);
-    const _abStored = localStorage.getItem('pixelmaps-ab');
-    window.PM_AB = /^[ab]$/.test(_abParam || '') ? _abParam : (_abCookie ? _abCookie[1] : (/^[ab]$/.test(_abStored || '') ? _abStored : 'a'));
-    try { localStorage.setItem('pixelmaps-ab', window.PM_AB); } catch (_) {}
-    document.documentElement.dataset.ab = window.PM_AB;
+    const CONSENT_KEY = 'pixelmaps-consent';
+    function pmGetConsent() {
+      try { return localStorage.getItem(CONSENT_KEY) || ''; } catch (_) { return ''; }
+    }
+    window.PM_CONSENT = pmGetConsent() === 'all' ? 'all' : 'necessary';
+    function pmApplyConsent(mode, rerender) {
+      window.PM_CONSENT = mode === 'all' ? 'all' : 'necessary';
+      if (/^[ab]$/.test(_abParam || '')) {
+        window.PM_AB = _abParam;
+        document.documentElement.dataset.ab = window.PM_AB;
+        return;
+      }
+      if (!/^[ab]$/.test(_abParam || '')) {
+        if (window.PM_CONSENT === 'all') {
+          let stored = '';
+          try { stored = localStorage.getItem('pixelmaps-ab') || ''; } catch (_) {}
+          window.PM_AB = /^[ab]$/.test(stored) ? stored : (Math.random() < 0.5 ? 'a' : 'b');
+          try { localStorage.setItem('pixelmaps-ab', window.PM_AB); } catch (_) {}
+        } else {
+          window.PM_AB = 'a';
+          try { localStorage.removeItem('pixelmaps-ab'); } catch (_) {}
+        }
+        document.documentElement.dataset.ab = window.PM_AB;
+        if (rerender && typeof applyLanguage === 'function') applyLanguage(window.PM_LANG || 'en');
+      }
+    }
+    window.pmConsent = function(mode) {
+      const v = mode === 'all' ? 'all' : 'necessary';
+      try { localStorage.setItem(CONSENT_KEY, v); } catch (_) {}
+      pmApplyConsent(v, true);
+      const el = document.getElementById('consent-banner');
+      if (el) el.classList.add('hidden');
+    };
+    window.pmOpenConsent = function() {
+      const el = document.getElementById('consent-banner');
+      if (el) el.classList.remove('hidden');
+    };
+
     window.PM_AB_COPY = {
       de: { intro:'Klicke auf einen freien Punkt auf der Weltkarte und sichere deinen geografischen Pixel für 1 €.', priceTag:'Ein Pixel – dein Stück von 1 Milliarde auf der Weltkarte' },
       en: { intro:'Click a free point on the world map and secure your geographic pixel for €1.', priceTag:'One pixel – your piece of a billion on the world map' }
     };
+    pmApplyConsent(window.PM_CONSENT, false);
 
     function trackEvent(name) {
+      if (window.PM_CONSENT !== 'all') return;
       try {
         fetch('/api/track?e=' + encodeURIComponent(name) + '&ab=' + window.PM_AB, { cache: 'no-store', keepalive: true }).catch(() => {});
       } catch (_) {}
@@ -1614,7 +1651,13 @@
         selectedPlace:'Ort ausgewählt',
         consentLabel:'Ich willige ein, dass mein Anzeigename, meine Webseite und meine Nachricht öffentlich auf der Karte angezeigt werden, und dass meine Daten gemäß der <a href="/datenschutz" target="_blank" rel="noopener" class="text-emerald-400 underline">Datenschutzerklärung</a> verarbeitet werden. Ich akzeptiere die <a href="/agb" target="_blank" rel="noopener" class="text-emerald-400 underline">AGB</a> und bin mindestens 16 Jahre alt.',
         withdrawalLabel:'Ich verlange ausdrücklich, dass die Leistung sofort nach der Zahlung beginnt. Mir ist bekannt, dass mein Widerrufsrecht mit vollständiger Erbringung der digitalen Leistung (Pixel-Registrierung und Zusendung der Urkunde per E-Mail) erlischt.',
-        footerImprint:'Impressum', footerPrivacy:'Datenschutz', footerTerms:'AGB', footerAbout:'Über & FAQ'
+        footerImprint:'Impressum', footerPrivacy:'Datenschutz', footerTerms:'AGB', footerAbout:'Über & FAQ',
+        footerCookies:'Cookie-Einstellungen',
+        consentTitle:'Cookies & Datenschutz',
+        consentText:'Wir setzen keine Werbe- oder Tracking-Cookies ein. Für die Funktion speichern wir deine Sprache und Einstellungen lokal in deinem Browser. Optional hilft uns eine anonyme, cookie-freie Statistik, die Seite zu verbessern.',
+        consentMore:'Mehr in der Datenschutzerklärung',
+        consentNecessary:'Nur notwendige',
+        consentAll:'Alle akzeptieren'
       },
       en: {
         badge:'One World · One Billion Pixels',
@@ -1659,7 +1702,13 @@
         selectedPlace:'Place selected',
         consentLabel:'I agree that my display name, website and message may be publicly shown on the map, and that my data is processed according to the <a href="/en/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">privacy policy</a>. I accept the <a href="/en/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">terms</a> and I am at least 16 years old.',
         withdrawalLabel:'I expressly request that performance begins immediately after payment. I acknowledge that my right of withdrawal expires once the digital service has been fully performed (pixel registration and delivery of the certificate by email).',
-        footerImprint:'Imprint', footerPrivacy:'Privacy', footerTerms:'Terms', footerAbout:'About & FAQ'
+        footerImprint:'Imprint', footerPrivacy:'Privacy', footerTerms:'Terms', footerAbout:'About & FAQ',
+        footerCookies:'Cookie settings',
+        consentTitle:'Cookies & privacy',
+        consentText:'We do not use advertising or tracking cookies. To make the site work, we store your language and settings locally in your browser. Optionally, anonymous cookie-free statistics help us improve the site.',
+        consentMore:'More in the privacy policy',
+        consentNecessary:'Necessary only',
+        consentAll:'Accept all'
       },
       fr: {
         badge:'Un monde · Un milliard de pixels',
@@ -1782,7 +1831,13 @@
         loading:'正在查找位置…', selectedPlace:'已选择位置',
         consentLabel:'我同意我的显示名称、网站和消息可以在地图上公开展示，并且我的数据将按照 <a href="/en/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">隐私政策</a> 处理。我接受 <a href="/en/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">条款</a>，且我至少年满 16 周岁。',
         withdrawalLabel:'我明确要求付款后立即开始履行服务。我知悉，一旦数字服务全部履行完毕（像素登记及通过电子邮件发送证书），我的撤销权即告消灭。',
-        footerImprint:'法律声明', footerPrivacy:'隐私政策', footerTerms:'条款', footerAbout:'关于与常见问题'
+        footerImprint:'法律声明', footerPrivacy:'隐私政策', footerTerms:'条款', footerAbout:'关于与常见问题',
+        footerCookies:'Cookie 设置',
+        consentTitle:'Cookie 与隐私',
+        consentText:'我们不会使用广告或跟踪 Cookie。为实现网站功能，我们会在你的浏览器本地保存语言和设置。可选的匿名、无 Cookie 统计有助于我们改进网站。',
+        consentMore:'查看隐私政策',
+        consentNecessary:'仅必要',
+        consentAll:'全部接受'
       },
       hi: {
         badge:'एक दुनिया · एक अरब पिक्सल',
@@ -1822,7 +1877,13 @@
         selectedPlace:'स्थान चुना गया',
         consentLabel:'मैं सहमत हूँ कि मेरा प्रदर्शित नाम, वेबसाइट और संदेश मानचित्र पर सार्वजनिक रूप से दिखाए जा सकते हैं, और मेरा डेटा <a href="/hi/privacy" target="_blank" rel="noopener" class="text-emerald-400 underline">गोपनीयता नीति</a> के अनुसार संसाधित किया जाता है। मैं <a href="/hi/terms" target="_blank" rel="noopener" class="text-emerald-400 underline">नियम और शर्तें</a> स्वीकार करता हूँ और मेरी आयु कम से कम 16 वर्ष है।',
         withdrawalLabel:'मैं स्पष्ट रूप से अनुरोध करता हूँ कि भुगतान के तुरंत बाद सेवा शुरू हो। मुझे ज्ञात है कि डिजिटल सेवा के पूर्ण रूप से निष्पादित होने (पिक्सल पंजीकरण और ईमेल द्वारा प्रमाणपत्र भेजे जाने) पर मेरा वापसी का अधिकार समाप्त हो जाता है।',
-        footerImprint:'छाप', footerPrivacy:'गोपनीयता नीति', footerTerms:'नियम', footerAbout:'परिचय और FAQ'
+        footerImprint:'छाप', footerPrivacy:'गोपनीयता नीति', footerTerms:'नियम', footerAbout:'परिचय और FAQ',
+        footerCookies:'कुकी सेटिंग्स',
+        consentTitle:'कुकीज़ और गोपनीयता',
+        consentText:'हम विज्ञापन या ट्रैकिंग कुकीज़ का उपयोग नहीं करते। साइट को काम करने के लिए हम आपकी भाषा और सेटिंग्स आपके ब्राउज़र में स्थानीय रूप से संग्रहीत करते हैं। वैकल्पिक रूप से, गुमनाम कुकी-मुक्त आंकड़े हमें साइट को बेहतर बनाने में मदद करते हैं।',
+        consentMore:'गोपनीयता नीति में और पढ़ें',
+        consentNecessary:'केवल आवश्यक',
+        consentAll:'सभी स्वीकार करें'
       },
       tr: {
         badge:'Tek dünya · Bir milyar piksel',
@@ -1956,6 +2017,8 @@ function applyLanguage(lang) {
       if (privacy) privacy.setAttribute('href', m.privacy);
       if (terms) terms.setAttribute('href', m.terms);
       if (about) about.setAttribute('href', m.about);
+      const consentLink = document.getElementById('consent-privacy-link');
+      if (consentLink) consentLink.setAttribute('href', m.privacy);
     }
 
     let recentList = [];
@@ -2371,6 +2434,16 @@ function applyLanguage(lang) {
       loadLeaderboard();
       if (window.PM_OWN_REF) loadRefCredits();
     });
+    if (!pmGetConsent()) {
+      const pmShowConsent = () => {
+        if (pmGetConsent()) return;
+        const banner = document.getElementById('consent-banner');
+        if (banner) banner.classList.remove('hidden');
+      };
+      pmShowConsent();
+      document.addEventListener('DOMContentLoaded', pmShowConsent);
+      window.addEventListener('load', pmShowConsent);
+    }
     trackEvent('page_view');
     trackSourceOnce();
     loadSoldPixels();
@@ -2380,5 +2453,23 @@ function applyLanguage(lang) {
       handleSharePixel(window.PM_SHARE_PIXEL_ID);
     }
   </script>
+
+  <!-- COOKIE / CONSENT BANNER -->
+  <div id="consent-banner" class="hidden fixed inset-x-0 bottom-0 z-40 p-3 md:p-4" role="dialog" aria-live="polite" aria-labelledby="consent-title">
+    <div class="mx-auto max-w-3xl bg-slate-900/98 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl p-4 md:p-5">
+      <div class="flex items-start gap-3">
+        <span class="text-xl leading-none" aria-hidden="true">🍪</span>
+        <div class="flex-1 min-w-0">
+          <h2 id="consent-title" class="text-sm md:text-base font-bold text-white" data-i18n="consentTitle">Cookies &amp; Datenschutz</h2>
+          <p class="text-[11px] md:text-xs text-slate-400 mt-1 leading-snug" data-i18n="consentText">Wir setzen keine Werbe- oder Tracking-Cookies ein. Für die Funktion speichern wir deine Sprache und Einstellungen lokal in deinem Browser. Optional hilft uns eine anonyme, cookie-freie Statistik, die Seite zu verbessern.</p>
+          <a id="consent-privacy-link" href="/datenschutz" target="_blank" rel="noopener" class="inline-block text-emerald-400 underline text-[11px] md:text-xs mt-1.5" data-i18n="consentMore">Mehr in der Datenschutzerklärung</a>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2 mt-3 sm:justify-end">
+        <button type="button" onclick="pmConsent('necessary')" class="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 text-xs md:text-sm font-semibold hover:border-slate-500 transition" data-i18n="consentNecessary">Nur notwendige</button>
+        <button type="button" onclick="pmConsent('all')" class="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs md:text-sm font-bold hover:bg-emerald-400 transition" data-i18n="consentAll">Alle akzeptieren</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
