@@ -27,7 +27,26 @@ exec >>"$LOG" 2>&1
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') publish-day $DATE ==="
 
 if [ ! -f "$POSTS" ]; then
-  echo "posts.json fehlt -> generiere (review-only) im n8n-Container ..."
+  # Kein Docker noetig: die Tagesclips brauchen nur die drei Plattform-Slots.
+  # Hook/Titel/CTA werden gleich darunter ohnehin aus post-text.cjs gesetzt.
+  echo "posts.json fehlt -> erzeuge lokale Vorlage ..."
+  mkdir -p "$(dirname "$POSTS")"
+  node -e '
+const fs = require("fs");
+const [file, date] = process.argv.slice(1);
+fs.writeFileSync(file, JSON.stringify({
+  date,
+  ideas: [],
+  posts: [
+    { platform: "TikTok" },
+    { platform: "Instagram" },
+    { platform: "YouTubeShorts" }
+  ]
+}, null, 2) + "\n");
+' "$POSTS" "$DATE" || true
+fi
+if [ ! -f "$POSTS" ]; then
+  echo "posts.json fehlt weiterhin -> versuche n8n-Container ..."
   docker exec n8n node /home/node/.n8n/agent/agent.js || { echo "FEHLGESCHLAGEN: Generierung"; exit 1; }
 fi
 [ -f "$POSTS" ] || { echo "FEHLGESCHLAGEN: kein posts.json"; exit 1; }

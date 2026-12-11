@@ -8,9 +8,9 @@ const H = { Authorization: "Bearer " + cfg.bufferAccessToken, "Content-Type": "a
 const ORG = cfg.bufferOrgId || "6aafe8c03cf501260e7e406c";
 const CH = cfg.bufferChannels || {};
 // MAX = 10: Buffer Free erlaubt 10 geplante Posts pro Kanal. Die Sprach-
-// rotation umfasst 10 Sprachen (de,en,es,fr,it,pt,tr,ru,hi,zh), also ist die
-// Queue damit immer komplett gefuellt und jede Sprache bekommt ihren Tag.
-// Der Tages-Push trimmt vorher mit --reserve 1 auf 9 und hat so einen Slot.
+// rotation umfasst alle 12 Sprachen (de,en,es,fr,it,pt,tr,ru,hi,zh,nl,pl);
+// fuer nl/pl greifen die Story-Clips als Fallback. Der Tages-Push trimmt
+// vorher mit --reserve 1 auf 9 und hat so einen Slot.
 const MAX = 10, WANT = 14;
 const DRY = process.argv.includes("--dry");
 const TRIM_ONLY = process.argv.includes("--trim");

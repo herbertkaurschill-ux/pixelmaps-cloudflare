@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Slot-Auffueller: plant Konzept-Videos aus campaign/backlog.json in freie
 // Buffer-Slots (max. 10 scheduled pro Kanal), idempotent. Laeuft taeglich im
-// 09:10-Job VOR fill-queue, damit unsere Videos zuerst greifen.
+// 06:00-Job VOR fill-queue, damit unsere Videos zuerst greifen.
 //   node scripts/campaign/topup.mjs [--dry]
 import fs from "fs";
 import os from "os";
@@ -104,7 +104,8 @@ function dynamicItems(platform, usedVideos) {
       }
       const text = built.text;
       const mediaTitle = built.title;
-      const url = `https://pixelmaps.org/clips/campaign/${item.video}.mp4`;
+      const url = (CLIP_INDEX.byId[item.video] && CLIP_INDEX.byId[item.video].url)
+        || `https://pixelmaps.org/clips/campaign/${item.video}.mp4`;
       const asset = { video: { url, metadata: { title: mediaTitle } } };
       const metadata = platform === "YouTubeShorts"
         ? { youtube: { title: mediaTitle, categoryId: "22", privacy: "public" } }

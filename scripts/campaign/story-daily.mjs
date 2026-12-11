@@ -22,7 +22,7 @@ import { createRequire } from "module";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const { buildPost } = require("./post-text.cjs");
+const { buildPost, STORY_TITLES } = require("./post-text.cjs");
 
 const CFG = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".n8n/agent/config.json"), "utf8"));
 const ORG = CFG.bufferOrgId || "6aafe8c03cf501260e7e406c";
@@ -43,20 +43,7 @@ const LANGS = ["de", "en", "fr", "es", "it", "nl", "pl", "pt", "tr", "ru", "zh",
 // Anker: 11.12.2026 = Deutsch. Danach taeglich die naechste Sprache.
 const ANCHOR = Date.parse("2026-12-11T00:00:00Z") / 86400000;
 
-const TITLES = {
-  de: "Ein Ort, der dir gehört – für immer",
-  en: "A place that belongs to you – forever",
-  fr: "Un lieu qui t'appartient – pour toujours",
-  es: "Un lugar que es tuyo – para siempre",
-  it: "Un posto che è tuo – per sempre",
-  nl: "Een plek die van jou is – voor altijd",
-  pl: "Miejsce, które należy do ciebie – na zawsze",
-  pt: "Um lugar que é teu – para sempre",
-  tr: "Sana ait bir yer – sonsuza kadar",
-  ru: "Место, которое принадлежит тебе — навсегда",
-  zh: "一个属于你的地方——永远",
-  hi: "एक जगह जो तुम्हारी है — हमेशा के लिए",
-};
+const TITLES = STORY_TITLES;
 
 const pad = (n) => String(n).padStart(2, "0");
 const todayLocal = () => {

@@ -499,6 +499,24 @@ const STORY_HOOKS = {
   ],
 };
 
+// Titel der Story-Clips (15-s-Format). Die Clips liegen als
+// /clips/story/story-<lang>.mp4 und werden auch als Queue-Fallback genutzt,
+// wenn es fuer eine Sprache noch keinen Campaign-Clip gibt (nl, pl).
+const STORY_TITLES = {
+  de: "Ein Ort, der dir gehört – für immer",
+  en: "A place that belongs to you – forever",
+  fr: "Un lieu qui t'appartient – pour toujours",
+  es: "Un lugar que es tuyo – para siempre",
+  it: "Un posto che è tuo – per sempre",
+  nl: "Een plek die van jou is – voor altijd",
+  pl: "Miejsce, które należy do ciebie – na zawsze",
+  pt: "Um lugar que é teu – para sempre",
+  tr: "Sana ait bir yer – sonsuza kadar",
+  ru: "Место, которое принадлежит тебе — навсегда",
+  zh: "一个属于你的地方——永远",
+  hi: "एक जगह जो तुम्हारी है — हमेशा के लिए",
+};
+
 // Nur der Slogan ist an alle Sprachen gehaengt; Hooks bleiben nach Thema
 // getrennt, sonst bekommt ein Strassen-Clip einen Emoji-Hook (oder umgekehrt)
 // und Video und Caption passen inhaltlich nicht mehr zusammen.
@@ -617,7 +635,7 @@ function langForDate(date) {
   return LANGS[((i % LANGS.length) + LANGS.length) % LANGS.length];
 }
 
-module.exports = { buildPost, withUtm, dayIndex, langForDate, LANGS, COPY, PLATFORMS, TAG_COUNT, topicOf };
+module.exports = { buildPost, withUtm, dayIndex, langForDate, LANGS, COPY, PLATFORMS, TAG_COUNT, topicOf, STORY_TITLES };
 
 // Vorschau:  node scripts/campaign/post-text.cjs [tage] [sprache]
 if (require.main === module) {
