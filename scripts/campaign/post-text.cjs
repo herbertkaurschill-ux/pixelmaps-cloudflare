@@ -246,6 +246,54 @@ const COPY = {
     ],
     tags: ["#世界地图", "#地理", "#地图", "#像素艺术", "#旅行", "#礼物", "#pixelmaps"],
   },
+  nl: {
+    hooks: [
+      "Zoek je straat. Leg hem voor €1 vast.",
+      "Een miljard pixels. Eén ervan is van jou.",
+      "Jouw stad als pixel – voor altijd op de kaart.",
+      "Eén euro. Eén pixel. Een stukje wereld.",
+      "De wereldkaart is nog bijna leeg. Jouw pixel ontbreekt.",
+      "Jouw naam, jouw boodschap, jouw pixel op de wereldkaart.",
+    ],
+    bodies: [
+      "€1 per pixel, één betaling. Je naam, link en bericht staan direct op de kaart, plus een certificaat als pdf.",
+      "Zoom naar je straat, kies je pixel en download je certificaat.",
+      "Geen abonnement, geen einddatum: je pixel blijft waar je hem hebt gezet.",
+    ],
+    cta: { TikTok: "Link in bio 👆", Instagram: "🔗 Link in bio · pixelmaps.org", YouTubeShorts: "Zoek je straat:" },
+    titles: [
+      "Jouw straat op de wereldkaart – €1 per pixel",
+      "Een wereldkaart van 1 miljard pixels: de jouwe voor €1",
+      "Een pixel kopen op de wereldkaart – in 30 seconden",
+      "Eén pixel, één euro, voor altijd",
+      "Jouw woonplaats als pixel op de wereldkaart",
+    ],
+    tags: ["#wereldkaart", "#geografie", "#kaarten", "#pixelart", "#reizen", "#cadeau", "#pixelmaps"],
+  },
+  pl: {
+    hooks: [
+      "Znajdź swoją ulicę. Zajmij ją za 1 €.",
+      "Miliard pikseli. Jeden należy do ciebie.",
+      "Twoje miasto jako piksel – na zawsze na mapie.",
+      "Jedno euro. Jeden piksel. Kawałek świata.",
+      "Mapa świata jest jeszcze prawie pusta. Brakuje twojego piksela.",
+      "Twoje imię, twoja wiadomość, twój piksel na mapie świata.",
+    ],
+    bodies: [
+      "1 € za piksel, jednorazowa płatność. Twoje imię, link i wiadomość pojawiają się na mapie, a do tego certyfikat PDF.",
+      "Znajdź swoją ulicę, wybierz piksel i pobierz certyfikat.",
+      "Bez abonamentu i terminu ważności: piksel zostaje twój.",
+    ],
+    cta: { TikTok: "Link w bio 👆", Instagram: "🔗 Link w bio · pixelmaps.org", YouTubeShorts: "Znajdź swoją ulicę:" },
+    titles: [
+      "Twoja ulica na mapie świata – 1 € za piksel",
+      "Mapa miliarda pikseli: zdobądź swój za 1 €",
+      "Kup piksel na mapie świata w 30 sekund",
+      "Jeden piksel, jedno euro, na zawsze",
+      "Twoje miasto jako piksel na mapie świata",
+    ],
+    tags: ["#mapaświata", "#geografia", "#mapy", "#pixelart", "#podróże", "#prezent", "#pixelmaps"],
+  },
 };
 
 const DAY0 = Date.parse("2026-01-01T00:00:00Z") / 86400000;
@@ -386,6 +434,71 @@ const COUNTRY_HOOKS = {
   ],
 };
 
+// Story-Clips (15 s, Produkt-Demo + Urkunde) brauchen Hooks, die zum
+// gesprochenen Versprechen passen: Ort, Zugehörigkeit, ein Euro, für immer.
+const STORY_HOOKS = {
+  de: [
+    "Ein Ort, der dir gehört. Für immer.",
+    "Such deine Straße. Sichere sie dir für 1 €.",
+    "Dein Pixel auf der Weltkarte – mit Urkunde.",
+  ],
+  en: [
+    "A place that belongs to you. Forever.",
+    "Search your street. Claim it for €1.",
+    "Your pixel on the world map – with certificate.",
+  ],
+  fr: [
+    "Un lieu qui t'appartient. Pour toujours.",
+    "Cherche ta rue. Réserve-la pour 1 €.",
+    "Ton pixel sur la carte du monde – avec certificat.",
+  ],
+  es: [
+    "Un lugar que es tuyo. Para siempre.",
+    "Busca tu calle. Hazla tuya por 1 €.",
+    "Tu píxel en el mapa del mundo – con certificado.",
+  ],
+  it: [
+    "Un posto che è tuo. Per sempre.",
+    "Cerca la tua via. Prenditela per 1 €.",
+    "Il tuo pixel sulla mappa del mondo – con certificato.",
+  ],
+  nl: [
+    "Een plek die van jou is. Voor altijd.",
+    "Zoek je straat. Leg je pixel voor €1.",
+    "Jouw pixel op de wereldkaart – met certificaat.",
+  ],
+  pl: [
+    "Miejsce, które należy do ciebie. Na zawsze.",
+    "Znajdź swoją ulicę. Zajmij ją za 1 €.",
+    "Twój piksel na mapie świata – z certyfikatem.",
+  ],
+  pt: [
+    "Um lugar que é teu. Para sempre.",
+    "Procura a tua rua. Garante-a por 1 €.",
+    "O teu píxel no mapa do mundo – com certificado.",
+  ],
+  tr: [
+    "Sana ait bir yer. Sonsuza kadar.",
+    "Sokağını bul. 1 € karşılığında sahiplen.",
+    "Dünya haritasında pikselin – sertifikayla.",
+  ],
+  ru: [
+    "Место, которое принадлежит тебе. Навсегда.",
+    "Найди свою улицу. Забери её за 1 €.",
+    "Твой пиксель на карте мира — с сертификатом.",
+  ],
+  zh: [
+    "一个属于你的地方。永远。",
+    "搜索你的街道，只需 1 欧元就能拥有。",
+    "世界地图上的你的像素——附带证书。",
+  ],
+  hi: [
+    "एक जगह जो तुम्हारी है। हमेशा के लिए।",
+    "अपनी गली खोजो। 1 € में अपनी बनाओ।",
+    "दुनिया के नक्शे पर तुम्हारा पिक्सेल — सर्टिफिकेट के साथ।",
+  ],
+};
+
 // Nur der Slogan ist an alle Sprachen gehaengt; Hooks bleiben nach Thema
 // getrennt, sonst bekommt ein Strassen-Clip einen Emoji-Hook (oder umgekehrt)
 // und Video und Caption passen inhaltlich nicht mehr zusammen.
@@ -399,6 +512,7 @@ function topicOf(id) {
   const s = String(id || "");
   if (s.startsWith("emoji-")) return "emoji";
   if (s.startsWith("country-")) return "country";
+  if (s.startsWith("story-")) return "story";
   if (s.startsWith("street-")) return "street";
   if (/^\d{4}-\d{2}-\d{2}-/.test(s)) return "street";
   return "generic";
@@ -408,6 +522,7 @@ function hooksFor(lang, topic) {
   const c = COPY[lang] || COPY.en;
   if (topic === "emoji") return EMOJI_HOOKS[lang] || c.hooks;
   if (topic === "country") return COUNTRY_HOOKS[lang] || c.hooks;
+  if (topic === "story") return STORY_HOOKS[lang] || c.hooks;
   return c.hooks;
 }
 

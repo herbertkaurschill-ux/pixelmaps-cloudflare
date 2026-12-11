@@ -1,0 +1,14 @@
+[
+  { "lang": "de", "city": "Berlin",    "query": "Torstraße 1, Berlin" },
+  { "lang": "en", "city": "London",    "query": "Oxford Street, London" },
+  { "lang": "fr", "city": "Paris",     "query": "Rue de Rivoli, Paris" },
+  { "lang": "es", "city": "Madrid",    "query": "Gran Vía, Madrid" },
+  { "lang": "it", "city": "Roma",      "query": "Via del Corso, Roma" },
+  { "lang": "nl", "city": "Amsterdam", "query": "Damrak, Amsterdam" },
+  { "lang": "pl", "city": "Warszawa",  "query": "Nowy Świat, Warszawa" },
+  { "lang": "pt", "city": "Lisboa",    "query": "Rua Augusta, Lisboa" },
+  { "lang": "tr", "city": "İstanbul",  "query": "İstiklal Caddesi, İstanbul" },
+  { "lang": "ru", "city": "Москва",    "query": "Тверская улица, Москва" },
+  { "lang": "zh", "city": "上海",       "query": "南京东路, 上海" },
+  { "lang": "hi", "city": "New Delhi", "query": "Connaught Place, New Delhi" }
+]
