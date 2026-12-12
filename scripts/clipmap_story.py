@@ -9,7 +9,8 @@ Aufbau (kein KI-Bild, keine erfundenen Daten):
  10,8-15,0 CTA mit echtem Kauf-Button + pixelmaps.org
 
 Alle Screenshots kommen aus scripts/campaign/capture-demo.mjs, die Stimme aus
-macOS `say` (offline, kostenlos), die Musik aus scripts/audio_techno.py.
+edge-tts (neuronale Stimmen, kostenlos, Fallback macOS `say`), die Musik aus
+scripts/audio_techno.py.
 
   python3 scripts/clipmap_story.py --lang de --out public/clips/story/story-de.mp4
   python3 scripts/clipmap_story.py --all
@@ -23,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import clipmap as C
 import audio_techno as A
+import tts
 
 W, H, FPS, SR = 1080, 1920, 30, 44100
 DUR = 15.0
@@ -41,69 +43,69 @@ T = {
  "de": dict(micro="DEIN PIXEL", hook1="1 €.", hook2="für immer.",
             search="Straße suchen", pixel="Pixel setzen", cert="Deine Urkunde.",
             cert_no="Pixel #216300736", cta1="1 € · einmalig", cta2="kein Abo.",
-            v1="Dieses Pixel kostet einen Euro. Und es gehört für immer dir.",
-            v2="Sichere dir deins auf pixelmaps.org.", voice="Anna"),
+            v1="Ein Euro. Für immer dein.",
+            v2="Hol dir deins auf pixelmaps.org.", voice="Anna"),
  "en": dict(micro="YOUR PIXEL", hook1="€1.", hook2="forever.",
             search="Search a street", pixel="Place your pixel", cert="Your certificate.",
             cert_no="Pixel #216300736", cta1="€1 · one-time", cta2="no subscription.",
-            v1="This pixel costs one euro. And it's yours forever.",
-            v2="Get yours on pixelmaps.org.", voice="Daniel"),
+            v1="One euro. Yours forever.",
+            v2="Get yours at pixelmaps.org.", voice="Daniel"),
  "fr": dict(micro="TON PIXEL", hook1="1 €.", hook2="pour toujours.",
             search="Cherche une rue", pixel="Place ton pixel", cert="Ton certificat.",
             cert_no="Pixel #216300736", cta1="1 € · une fois", cta2="sans abonnement.",
-            v1="Ce pixel coûte un euro. Pour toujours à toi.",
+            v1="Un euro. À toi pour toujours.",
             v2="Prends le tien sur pixelmaps.org.", voice="Flo"),
  "es": dict(micro="TU PÍXEL", hook1="1 €.", hook2="para siempre.",
             search="Busca una calle", pixel="Coloca tu píxel", cert="Tu certificado.",
             cert_no="Píxel #216300736", cta1="1 € · pago único", cta2="sin suscripción.",
-            v1="Este píxel cuesta un euro. Y es tuyo para siempre.",
+            v1="Un euro. Tuyo para siempre.",
             v2="Consigue el tuyo en pixelmaps.org.", voice="Flo"),
  "it": dict(micro="IL TUO PIXEL", hook1="1 €.", hook2="per sempre.",
             search="Cerca una via", pixel="Metti il tuo pixel", cert="Il tuo certificato.",
             cert_no="Pixel #216300736", cta1="1 € · una volta", cta2="nessun abbonamento.",
-            v1="Questo pixel costa un euro. Ed è tuo per sempre.",
+            v1="Un euro. Per sempre tuo.",
             v2="Prendi il tuo su pixelmaps.org.", voice="Alice"),
  "nl": dict(micro="JOUW PIXEL", hook1="€1.", hook2="voor altijd.",
             search="Zoek een straat", pixel="Zet je pixel", cert="Jouw certificaat.",
             cert_no="Pixel #216300736", cta1="€1 · eenmalig", cta2="geen abonnement.",
-            v1="Deze pixel kost één euro. En hij is voor altijd van jou.",
-            v2="Pak de jouwe op pixelmaps.org.", voice="Xander"),
+            v1="Eén euro. Voor altijd van jou.",
+            v2="Haal de jouwe op pixelmaps.org.", voice="Xander"),
  "pl": dict(micro="TWÓJ PIKSEL", hook1="1 €.", hook2="na zawsze.",
             search="Znajdź ulicę", pixel="Ustaw piksel", cert="Twój certyfikat.",
             cert_no="Piksel #216300736", cta1="1 € · jednorazowo", cta2="bez abonamentu.",
-            v1="Ten piksel kosztuje jedno euro. I jest twój na zawsze.",
+            v1="Jedno euro. Na zawsze twoje.",
             v2="Zdobądź swój na pixelmaps.org.", voice="Zosia"),
  "pt": dict(micro="O TEU PIXEL", hook1="1 €.", hook2="para sempre.",
             search="Procura uma rua", pixel="Coloca o teu pixel", cert="O teu certificado.",
             cert_no="Pixel #216300736", cta1="1 € · uma vez", cta2="sem subscrição.",
-            v1="Este pixel custa um euro. E é teu para sempre.",
+            v1="Um euro. Para sempre teu.",
             v2="Garante o teu em pixelmaps.org.", voice="Joana"),
  "tr": dict(micro="PİKSELİN", hook1="1 €.", hook2="sonsuza kadar.",
             search="Sokak ara", pixel="Pikselini koy", cert="Sertifikan.",
             cert_no="Piksel #216300736", cta1="1 € · tek ödeme", cta2="abonelik yok.",
-            v1="Bu piksel bir euro. Ve sonsuza kadar senin.",
-            v2="Seninkini pixelmaps.org üzerinden al.", voice="Yelda"),
+            v1="Bir euro. Sonsuza kadar senin.",
+            v2="Seninkini pixelmaps.org'dan al.", voice="Yelda"),
  "ru": dict(micro="ТВОЙ ПИКСЕЛЬ", hook1="1 €.", hook2="навсегда.",
             search="Найди улицу", pixel="Поставь пиксель", cert="Твой сертификат.",
             cert_no="Пиксель #216300736", cta1="1 € · один раз", cta2="без подписки.",
-            v1="Этот пиксель стоит один евро. И он навсегда твой.",
-            v2="Забери свой на pixelmaps.org.", voice="Milena"),
+            v1="Один евро. Навсегда твоё.",
+            v2="Забери своё на pixelmaps.org.", voice="Milena"),
  "zh": dict(micro="你的像素", hook1="1 €.", hook2="永远属于你。",
             search="搜索街道", pixel="放置像素", cert="你的证书。",
             cert_no="像素 #216300736", cta1="1 € · 一次付费", cta2="无订阅。",
-            v1="这个像素只要一欧元。它永远属于你。",
+            v1="一欧元。永远属于你。",
             v2="在 pixelmaps.org 领取你的像素。", voice="Tingting"),
  "hi": dict(micro="तुम्हारा पिक्सेल", hook1="1 €.", hook2="हमेशा के लिए।",
             search="गली खोजें", pixel="पिक्सेल रखें", cert="तुम्हारा सर्टिफिकेट।",
             cert_no="पिक्सेल #216300736", cta1="1 € · एक बार", cta2="कोई सदस्यता नहीं।",
-            v1="यह पिक्सेल एक यूरो का है। और हमेशा तुम्हारा रहेगा।",
-            v2="अपना पिक्सेल pixelmaps.org पर लें।", voice="Lekha"),
+            v1="एक यूरो। हमेशा तुम्हारा।",
+            v2="pixelmaps.org पर पिक्सेल लो।", voice="Lekha"),
 }
 
 # ── Zeitplan ────────────────────────────────────────────────────────────
 B = dict(hook=(0.10, 2.60), search=(2.45, 5.20), pixel=(5.05, 7.30),
          cert=(7.15, 10.55), cta=(10.75, 15.15))
-VOICE2_AT = 11.0
+VOICE2_AT = 10.9
 
 
 # ── Helfer ──────────────────────────────────────────────────────────────
@@ -266,15 +268,6 @@ def load_cards(lang):
 
 
 # ── Ton ─────────────────────────────────────────────────────────────────
-def say(text, voice, path):
-    subprocess.run(["say", "-v", voice, "-o", path, text], check=True)
-
-
-def to_wav(src, dst):
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-ar", str(SR),
-                    "-ac", "2", dst], check=True)
-
-
 def synth_sfx(path, dur):
     """Whoosh (2,4 s), Impact (5,3 s), Glocke (7,4 s), Tick (11,0 s)."""
     n = int(dur * SR)
@@ -443,14 +436,10 @@ def render(lang, out, duration=DUR, keep_frames=None):
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium",
                         "-crf", "18", silent], check=True)
 
-        # Stimme
-        v1a = os.path.join(tmp, "v1.aiff")
-        v2a = os.path.join(tmp, "v2.aiff")
-        say(t["v1"], t["voice"], v1a)
-        say(t["v2"], t["voice"], v2a)
+        # Stimme (neuronale TTS, Fallback macOS say)
         v1w, v2w = os.path.join(tmp, "v1.wav"), os.path.join(tmp, "v2.wav")
-        to_wav(v1a, v1w)
-        to_wav(v2a, v2w)
+        tts.speak(t["v1"], lang, v1w)
+        tts.speak(t["v2"], lang, v2w)
 
         music = A.write_techno(os.path.join(tmp, "techno.wav"), duration + 0.4, bpm=126, seed=17)
         sfx = os.path.join(tmp, "sfx.wav")

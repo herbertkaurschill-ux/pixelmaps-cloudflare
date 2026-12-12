@@ -89,6 +89,29 @@ async function gql(query, vars) {
   return j;
 }
 
+const ROWS_Q = `query($o:OrganizationId!,$f:PostsFiltersInput!){posts(input:{organizationId:$o,filter:$f,sort:[{field:dueAt,direction:asc}]}){edges{node{id status dueAt}}}}`;
+
+async function scheduledRows(channelId) {
+  const now = Date.now();
+  const out = [];
+  for (let t = now - 864e5; t < now + 20 * 864e5; t += 4 * 864e5) {
+    const e = Math.min(t + 4 * 864e5, now + 20 * 864e5);
+    const f = {
+      channelIds: [channelId], status: ["scheduled"],
+      dueAt: { start: new Date(t).toISOString(), end: new Date(e).toISOString() },
+    };
+    const j = await gql(ROWS_Q, { o: ORG, f });
+    out.push(...((((j.data || {}).posts || {}).edges) || []).map((x) => x.node));
+  }
+  const seen = new Set();
+  return out.filter((p) => (seen.has(p.id) ? false : seen.add(p.id)));
+}
+
+async function deletePost(id) {
+  const j = await gql(`mutation($i:DeletePostInput!){ deletePost(input:$i){ __typename } }`, { i: { id } });
+  return !!(j.data && j.data.deletePost);
+}
+
 async function scheduledCount(channelId) {
   const q = `query($o:OrganizationId!,$f:PostsFiltersInput!){posts(input:{organizationId:$o,filter:$f}){edges{node{id status dueAt}}}}`;
   const now = Date.now();
@@ -177,7 +200,19 @@ async function main() {
       continue;
     }
 
-    const n = await scheduledCount(cid);
+    let n = await scheduledCount(cid);
+    if (n >= 10) {
+      // Buffer Free erlaubt nur 10 geplante Posts pro Kanal. Damit der
+      // taegliche 14:00-Story-Post trotzdem Platz hat, weicht der am
+      // weitesten entfernte Queue-Post (er wird vom 06:00-Job ohnehin
+      // nachgefuellt).
+      const rows = (await scheduledRows(cid)).sort((a, b) => Date.parse(b.dueAt) - Date.parse(a.dueAt));
+      const far = rows[0];
+      if (far && (await deletePost(far.id))) {
+        n--;
+        console.log(`  ${platform.padEnd(13)} Slot freigemacht (${far.dueAt} ${far.id})`);
+      }
+    }
     if (n >= 10) {
       console.log(`  ${platform.padEnd(13)} übersprungen: ${n}/10 Slots belegt`);
       continue;
